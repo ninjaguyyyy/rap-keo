@@ -239,9 +239,6 @@ export function MvpVotePanel({
     hasCandidates
     && Boolean(activeSelectedCandidateId)
     && (canVoteAsLoggedMember || (isIdentityVoteMode && Boolean(activeSelectedVoterUserId)));
-  const selectedVoterLabel = activeSelectedVoterUserId
-    ? (identityVoterByUserId.get(activeSelectedVoterUserId)?.name ?? "")
-    : "";
   const deadlineLabel = useMemo(() => {
     const deadline = new Date(expiresAt);
     if (Number.isNaN(deadline.getTime())) return null;
@@ -328,11 +325,16 @@ export function MvpVotePanel({
                   <Select
                     value={activeSelectedVoterUserId}
                     onValueChange={(value) => setSelectedVoterUserId(String(value))}
+                    items={identityVoterCandidates.map((candidate) => ({
+                      value: candidate.userId,
+                      label: candidate.name,
+                    }))}
                   >
-                    <SelectTrigger className="h-10 w-full">
-                      <SelectValue placeholder="Chọn tên của bạn trong đội">
-                        {selectedVoterLabel}
-                      </SelectValue>
+                    <SelectTrigger
+                      data-testid="mvp-voter-select-trigger"
+                      className="h-10 w-full"
+                    >
+                      <SelectValue placeholder="Chọn tên của bạn trong đội" />
                     </SelectTrigger>
                     <SelectContent>
                       {identityVoterCandidates.map((candidate) => (

@@ -197,9 +197,14 @@ export function CreateTeamMatchDialog({ teamId }: Readonly<{ teamId: string }>) 
             <Select
               value={fieldType}
               onValueChange={(v) => setFieldType(v as FieldType)}
+              items={FIELD_OPTIONS.map(([value, label]) => ({ value, label }))}
             >
-              <SelectTrigger id="match-field" className="h-11 w-full">
-                <SelectValue>{fieldTypeLabels[fieldType]}</SelectValue>
+              <SelectTrigger
+                id="match-field"
+                data-testid="team-match-field-select-trigger"
+                className="h-11 w-full"
+              >
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {FIELD_OPTIONS.map(([value, label]) => (

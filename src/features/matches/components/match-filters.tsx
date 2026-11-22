@@ -48,22 +48,29 @@ function FilterSelect({
   onChange: (key: string, value: string) => void;
   triggerClassName?: string;
 }>) {
-  const hasValue = value && value !== ALL;
-  const triggerLabel = hasValue ? options[value] ?? value : placeholder;
+  const selectItems = [
+    { value: ALL, label: allLabel },
+    ...Object.entries(options).map(([optionValue, label]) => ({
+      value: optionValue,
+      label,
+    })),
+  ];
 
   return (
     <Select
       value={value || ALL}
       onValueChange={(v) => onChange(paramKey, v === ALL ? "" : String(v))}
+      items={selectItems}
     >
       <SelectTrigger
+        data-testid="match-filter-select-trigger"
         className={cn(
           "h-8.5! min-w-28 rounded-[8px]! border-[0.1rem] border-[#a68da8] bg-transparent px-3 py-2 text-sm font-medium text-brand",
           "[&>svg]:size-6 [&>svg]:translate-y-px",
           triggerClassName,
         )}
       >
-        <SelectValue placeholder={placeholder}>{triggerLabel}</SelectValue>
+        <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{allLabel}</SelectItem>

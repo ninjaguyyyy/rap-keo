@@ -115,11 +115,24 @@ export function AddParticipantDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="participant-team">Đội</Label>
               <input type="hidden" name="teamId" value={teamId} />
-              <Select value={teamId} onValueChange={(v) => setTeamId(String(v))}>
-                <SelectTrigger id="participant-team" className="h-11 w-full">
-                  <SelectValue placeholder="Chọn đội">
-                    {teamOptions.find((t) => t.id === teamId)?.name ?? ""}
-                  </SelectValue>
+              <Select
+                value={teamId}
+                onValueChange={(v) => setTeamId(String(v))}
+                items={
+                  teamOptions.length === 0
+                    ? [{ value: "_none", label: "Không có đội phù hợp" }]
+                    : teamOptions.map((team) => ({
+                        value: team.id,
+                        label: team.name,
+                      }))
+                }
+              >
+                <SelectTrigger
+                  id="participant-team"
+                  data-testid="tournament-participant-team-select-trigger"
+                  className="h-11 w-full"
+                >
+                  <SelectValue placeholder="Chọn đội" />
                 </SelectTrigger>
                 <SelectContent>
                   {teamOptions.length === 0 ? (

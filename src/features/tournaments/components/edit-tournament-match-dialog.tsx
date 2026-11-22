@@ -161,7 +161,10 @@ export function EditTournamentMatchDialog({
   function renderScorerRow(row: ScorerRow, idx: number) {
     const players = row.side === "home" ? homePlayers : awayPlayers;
     const sideLabel = row.side === "home" ? homeLabel : awayLabel;
-    const labelByKey = new Map(players.map((player) => [getPlayerKey(player), getPlayerLabel(player)]));
+    const playerItems = players.map((player) => ({
+      value: getPlayerKey(player),
+      label: getPlayerLabel(player),
+    }));
     return (
       <li
         key={idx}
@@ -199,11 +202,13 @@ export function EditTournamentMatchDialog({
             <Select
               value={row.scorerKey}
               onValueChange={(v) => setScorerField(idx, "scorerKey", String(v))}
+              items={playerItems}
             >
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="Chọn">
-                  {labelByKey.get(row.scorerKey) ?? ""}
-                </SelectValue>
+              <SelectTrigger
+                data-testid="tournament-match-scorer-select-trigger"
+                className="h-9 w-full"
+              >
+                <SelectValue placeholder="Chọn" />
               </SelectTrigger>
               <SelectContent>
                 {players.length === 0 ? (
@@ -228,11 +233,13 @@ export function EditTournamentMatchDialog({
             <Select
               value={row.assistKey}
               onValueChange={(v) => setScorerField(idx, "assistKey", String(v))}
+              items={playerItems}
             >
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="(không)">
-                  {labelByKey.get(row.assistKey) ?? ""}
-                </SelectValue>
+              <SelectTrigger
+                data-testid="tournament-match-assist-select-trigger"
+                className="h-9 w-full"
+              >
+                <SelectValue placeholder="(không)" />
               </SelectTrigger>
               <SelectContent>
                 {players.map((pl) => {
@@ -302,11 +309,20 @@ export function EditTournamentMatchDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="match-home">Đội nhà</Label>
-              <Select value={homeId} onValueChange={(v) => setHomeId(String(v))}>
-                <SelectTrigger id="match-home" className="h-11 w-full">
-                  <SelectValue placeholder={match.sideAName ?? "Chọn đội"}>
-                    {homeLabel}
-                  </SelectValue>
+              <Select
+                value={homeId}
+                onValueChange={(v) => setHomeId(String(v))}
+                items={participants.map((participant) => ({
+                  value: participant.id,
+                  label: participant.displayName,
+                }))}
+              >
+                <SelectTrigger
+                  id="match-home"
+                  data-testid="tournament-home-team-select-trigger"
+                  className="h-11 w-full"
+                >
+                  <SelectValue placeholder={match.sideAName ?? "Chọn đội"} />
                 </SelectTrigger>
                 <SelectContent>
                   {participants.map((p) => (
@@ -332,11 +348,17 @@ export function EditTournamentMatchDialog({
               <Select
                 value={awayId}
                 onValueChange={(v) => setAwayId(String(v))}
+                items={participants.map((participant) => ({
+                  value: participant.id,
+                  label: participant.displayName,
+                }))}
               >
-                <SelectTrigger id="match-away" className="h-11 w-full">
-                  <SelectValue placeholder={match.sideBName ?? "Chọn đội"}>
-                    {awayLabel}
-                  </SelectValue>
+                <SelectTrigger
+                  id="match-away"
+                  data-testid="tournament-away-team-select-trigger"
+                  className="h-11 w-full"
+                >
+                  <SelectValue placeholder={match.sideBName ?? "Chọn đội"} />
                 </SelectTrigger>
                 <SelectContent>
                   {participants.map((p) => (

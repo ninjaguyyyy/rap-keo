@@ -118,10 +118,15 @@ export function TournamentForm({
         <Select
           value={fieldType}
           onValueChange={(v) => setFieldType(v as FieldType)}
+          items={FIELD_OPTIONS.map(([value, label]) => ({ value, label }))}
           disabled={locked}
         >
-          <SelectTrigger id="tournament-field" className="h-11 w-full">
-            <SelectValue>{fieldTypeLabels[fieldType]}</SelectValue>
+          <SelectTrigger
+            id="tournament-field"
+            data-testid="tournament-field-type-select-trigger"
+            className="h-11 w-full"
+          >
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {FIELD_OPTIONS.map(([value, label]) => (
@@ -156,12 +161,18 @@ export function TournamentForm({
         <Select
           value={skillTier}
           onValueChange={(v) => setSkillTier(v as SkillTier | "")}
+          items={[
+            { value: "", label: "Mọi trình độ" },
+            ...SKILL_OPTIONS.map(([value, label]) => ({ value, label })),
+          ]}
           disabled={locked}
         >
-          <SelectTrigger id="tournament-skill" className="h-11 w-full">
-            <SelectValue placeholder="Chọn trình độ">
-              {skillTier ? teamSkillTierLabels[skillTier] : "Mọi trình độ"}
-            </SelectValue>
+          <SelectTrigger
+            id="tournament-skill"
+            data-testid="tournament-skill-select-trigger"
+            className="h-11 w-full"
+          >
+            <SelectValue placeholder="Chọn trình độ" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="">Mọi trình độ</SelectItem>

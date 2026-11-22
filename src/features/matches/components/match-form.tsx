@@ -24,7 +24,7 @@ import {
 import { createMatch, parseMatchText } from "../actions";
 import type { CreateMatchState } from "../schemas";
 import type { ParseMatchTextState } from "../actions";
-import type { MatchSkillTier, MatchType, FieldType } from "@/generated/prisma/enums";
+import type { MatchSkillTier } from "@/generated/prisma/enums";
 import type { MatchDraft } from "../ai-parser";
 import { AreaCombobox } from "./area-combobox";
 import { PlaytimePicker } from "./playtime-picker";
@@ -242,10 +242,18 @@ export function MatchForm({
           value={matchType}
           onValueChange={(v) => setMatchType(String(v))}
           defaultValue="FIND_OPPONENT"
+          items={Object.entries(matchTypeLabels).map(([value, label]) => ({
+            value,
+            label,
+          }))}
           required
         >
-          <SelectTrigger id="matchType" className="h-11 w-full">
-            <SelectValue>{matchTypeLabels[matchType as MatchType]}</SelectValue>
+          <SelectTrigger
+            id="matchType"
+            data-testid="match-type-select-trigger"
+            className="h-11 w-full"
+          >
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(matchTypeLabels).map(([val, label]) => (
@@ -297,10 +305,18 @@ export function MatchForm({
           value={fieldTypeValue}
           onValueChange={(v) => setFieldTypeValue(String(v))}
           defaultValue="F7"
+          items={Object.entries(fieldTypeLabels).map(([value, label]) => ({
+            value,
+            label,
+          }))}
           required
         >
-          <SelectTrigger id="fieldType" className="h-11 w-full">
-            <SelectValue>{fieldTypeLabels[fieldTypeValue as FieldType]}</SelectValue>
+          <SelectTrigger
+            id="fieldType"
+            data-testid="match-field-type-select-trigger"
+            className="h-11 w-full"
+          >
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(fieldTypeLabels).map(([val, label]) => (

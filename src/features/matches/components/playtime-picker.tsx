@@ -105,15 +105,20 @@ export function PlaytimePicker({
           <Label className="text-sm font-semibold text-ink">{dateLabel}</Label>
           <Select
             value={monthValue(selected)}
+            items={monthOptions}
             onValueChange={(value) => {
-              const [y, m] = value.split("-").map(Number);
-              const nextDate = new Date(y, (m || 1) - 1, 1);
+              if (!value) return;
+              const [year, month] = value.split("-").map(Number);
+              const nextDate = new Date(year, (month || 1) - 1, 1);
               const nextKey = toDateKey(nextDate);
               onDateChange(nextKey);
               setWindowStart(nextDate);
             }}
           >
-            <SelectTrigger className="h-8 min-w-32 rounded-lg border-line px-2 text-xs">
+            <SelectTrigger
+              data-testid="playtime-month-select-trigger"
+              className="h-8 min-w-32 rounded-lg border-line px-2 text-xs"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

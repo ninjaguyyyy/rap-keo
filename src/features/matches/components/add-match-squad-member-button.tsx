@@ -90,8 +90,18 @@ export function AddMatchSquadMemberButton({
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
-          <Select value={userId} onValueChange={(value) => setUserId(String(value))}>
-            <SelectTrigger className="h-10 w-full">
+          <Select
+            value={userId}
+            onValueChange={(value) => setUserId(String(value))}
+            items={options.map((option) => ({
+              value: option.userId,
+              label: option.name,
+            }))}
+          >
+            <SelectTrigger
+              data-testid="match-squad-member-select-trigger"
+              className="h-10 w-full"
+            >
               <SelectValue placeholder="Chọn cầu thủ" />
             </SelectTrigger>
             <SelectContent>

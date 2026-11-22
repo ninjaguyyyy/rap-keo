@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated Prisma client — không lint code sinh tự động.
     "src/generated/**",
+    // AI-DLC workflow files are not application TypeScript.
+    ".aidlc/**",
+    ".github/hooks/aidlc*",
+    ".github/skills/aidlc*/**",
   ]),
 ]);
 

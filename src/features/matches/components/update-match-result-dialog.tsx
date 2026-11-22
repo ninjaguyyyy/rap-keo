@@ -69,9 +69,10 @@ export function UpdateMatchResultDialog({
   );
   const [scorers, setScorers] = useState<ScorerRow[]>(() => initialScorers());
   const [saves, setSaves] = useState<SaveRow[]>(() => initialSaves(match));
-  const memberLabelById = new Map(
-    members.map((m) => [m.userId, m.user.name ?? m.user.phone ?? "—"]),
-  );
+  const memberItems = members.map((member) => ({
+    value: member.userId,
+    label: member.user.name ?? member.user.phone ?? "—",
+  }));
 
   // Lưu xong -> đóng dialog. revalidatePath làm mới hero + tabs.
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -214,11 +215,14 @@ export function UpdateMatchResultDialog({
                     <Select
                       value={row.scorerId}
                       onValueChange={(v) => setScorerField(idx, "scorerId", String(v))}
+                      items={memberItems}
                     >
-                      <SelectTrigger className="h-10 w-full" aria-label="Người ghi bàn">
-                        <SelectValue placeholder="Ghi bàn">
-                          {memberLabelById.get(row.scorerId) ?? ""}
-                        </SelectValue>
+                      <SelectTrigger
+                        data-testid="match-scorer-select-trigger"
+                        className="h-10 w-full"
+                        aria-label="Người ghi bàn"
+                      >
+                        <SelectValue placeholder="Ghi bàn" />
                       </SelectTrigger>
                       <SelectContent>
                         {members.map((m) => (
@@ -233,11 +237,14 @@ export function UpdateMatchResultDialog({
                     <Select
                       value={row.assistId}
                       onValueChange={(v) => setScorerField(idx, "assistId", String(v))}
+                      items={memberItems}
                     >
-                      <SelectTrigger className="h-10 w-full" aria-label="Người kiến tạo">
-                        <SelectValue placeholder="Kiến tạo (tùy chọn)">
-                          {memberLabelById.get(row.assistId) ?? ""}
-                        </SelectValue>
+                      <SelectTrigger
+                        data-testid="match-assist-select-trigger"
+                        className="h-10 w-full"
+                        aria-label="Người kiến tạo"
+                      >
+                        <SelectValue placeholder="Kiến tạo (tùy chọn)" />
                       </SelectTrigger>
                       <SelectContent>
                         {members.map((m) => (
@@ -306,11 +313,14 @@ export function UpdateMatchResultDialog({
                     <Select
                       value={row.userId}
                       onValueChange={(value) => setSaveField(idx, "userId", String(value))}
+                      items={memberItems}
                     >
-                      <SelectTrigger className="h-10 w-full" aria-label="Cầu thủ cứu thua">
-                        <SelectValue placeholder="Cầu thủ">
-                          {memberLabelById.get(row.userId) ?? ""}
-                        </SelectValue>
+                      <SelectTrigger
+                        data-testid="match-save-player-select-trigger"
+                        className="h-10 w-full"
+                        aria-label="Cầu thủ cứu thua"
+                      >
+                        <SelectValue placeholder="Cầu thủ" />
                       </SelectTrigger>
                       <SelectContent>
                         {members.map((member) => (

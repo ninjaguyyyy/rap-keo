@@ -46,13 +46,19 @@ export function TeamsFiltersSection() {
         <Select
           value={selectedSkillTier || "all"}
           onValueChange={(value) => setSkillTier(value === "all" ? "" : String(value))}
+          items={[
+            { value: "all", label: "Mọi trình độ" },
+            ...Object.entries(teamSkillTierLabels).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
         >
-          <SelectTrigger className="h-8.5! min-w-28 shrink-0 rounded-[8px]! border-[0.1rem] border-[#a68da8] bg-transparent px-3 py-2 text-sm font-medium text-brand [&>svg]:size-5">
-            <SelectValue placeholder="Trình độ">
-              {selectedSkillTier
-                ? teamSkillTierLabels[selectedSkillTier as keyof typeof teamSkillTierLabels]
-                : "Trình độ"}
-            </SelectValue>
+          <SelectTrigger
+            data-testid="team-skill-filter-select-trigger"
+            className="h-8.5! min-w-28 shrink-0 rounded-[8px]! border-[0.1rem] border-[#a68da8] bg-transparent px-3 py-2 text-sm font-medium text-brand [&>svg]:size-5"
+          >
+            <SelectValue placeholder="Trình độ" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Mọi trình độ</SelectItem>

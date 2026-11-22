@@ -104,9 +104,14 @@ export function TeamForm({ team, action, onSuccess }: Readonly<TeamFormProps>) {
         <Select
           value={skillTier}
           onValueChange={(v) => setSkillTier(v as SkillTier)}
+          items={SKILL_OPTIONS.map(([value, label]) => ({ value, label }))}
         >
-          <SelectTrigger id="team-skill" className="w-full">
-            <SelectValue>{teamSkillTierLabels[skillTier]}</SelectValue>
+          <SelectTrigger
+            id="team-skill"
+            data-testid="team-skill-select-trigger"
+            className="w-full"
+          >
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {SKILL_OPTIONS.map(([value, label]) => (
@@ -130,22 +135,25 @@ export function TeamForm({ team, action, onSuccess }: Readonly<TeamFormProps>) {
         <Select
           value={primaryColor}
           onValueChange={(v) => setPrimaryColor(v as TeamPrimaryColor)}
-        >
-          <SelectTrigger id="team-primary-color" className="w-full">
-            <SelectValue>
+          items={teamPrimaryColorOptions.map((option) => ({
+            value: option.value,
+            label: (
               <span className="inline-flex items-center gap-2">
                 <span
                   className="h-3 w-3 rounded-full border border-line"
-                  style={{
-                    backgroundColor:
-                      teamPrimaryColorOptions.find((option) => option.value === primaryColor)
-                        ?.hex ?? "#37003C",
-                  }}
+                  style={{ backgroundColor: option.hex }}
                 />
-                {teamPrimaryColorOptions.find((option) => option.value === primaryColor)
-                  ?.label ?? "Tím đậm"}
+                {option.label}
               </span>
-            </SelectValue>
+            ),
+          }))}
+        >
+          <SelectTrigger
+            id="team-primary-color"
+            data-testid="team-primary-color-select-trigger"
+            className="w-full"
+          >
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {teamPrimaryColorOptions.map((option) => (

@@ -135,11 +135,24 @@ export function AddTournamentPlayerDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="player-member">Cầu thủ</Label>
               <input type="hidden" name="userId" value={userId} />
-              <Select value={userId} onValueChange={(v) => setUserId(String(v))}>
-                <SelectTrigger id="player-member" className="h-11 w-full">
-                  <SelectValue placeholder="Chọn cầu thủ">
-                    {availableMembers.find((m) => m.userId === userId)?.name ?? ""}
-                  </SelectValue>
+              <Select
+                value={userId}
+                onValueChange={(v) => setUserId(String(v))}
+                items={
+                  availableMembers.length === 0
+                    ? [{ value: "_none", label: "Không còn cầu thủ để chọn" }]
+                    : availableMembers.map((member) => ({
+                        value: member.userId,
+                        label: member.name,
+                      }))
+                }
+              >
+                <SelectTrigger
+                  id="player-member"
+                  data-testid="tournament-player-select-trigger"
+                  className="h-11 w-full"
+                >
+                  <SelectValue placeholder="Chọn cầu thủ" />
                 </SelectTrigger>
                 <SelectContent>
                   {availableMembers.length === 0 ? (
