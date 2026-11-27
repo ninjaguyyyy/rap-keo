@@ -2,6 +2,8 @@
 import { z } from "zod";
 import { FieldType, SkillTier } from "@/generated/prisma/enums";
 import { phoneSchema } from "@/features/auth/schemas";
+import { venueInputSchema } from "@/features/fields/schemas";
+import type { FieldErrorCode } from "@/features/fields/errors";
 import {
   DEFAULT_TEAM_PRIMARY_COLOR,
   teamPrimaryColorValues,
@@ -201,7 +203,8 @@ export const createTeamMatchSchema = z
     kind: z.enum(["opponent", "internal"]),
     fieldType: fieldTypeEnum,
     playTime: playTimeSchema,
-    area: z.string().trim().max(120, "Khu vực tối đa 120 ký tự").optional(),
+    venue: venueInputSchema,
+    area: z.string().trim().max(160, "Khu vực tối đa 160 ký tự").optional(),
     // opponentName: bắt buộc khi kind "opponent".
     opponentName: z
       .string()
@@ -255,10 +258,12 @@ export type CreateTeamMatchInput = z.infer<typeof createTeamMatchSchema>;
 export type CreateTeamMatchState = {
   ok?: boolean;
   error?: string;
+  errorCode?: FieldErrorCode;
   fieldErrors?: Partial<
     Record<
       | "fieldType"
       | "playTime"
+      | "venue"
       | "area"
       | "opponentName"
       | "sideAName"

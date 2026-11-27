@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTab, TabsPanel } from "@/components/ui/tabs";
 import {
-  areaLabels,
   fieldTypeLabels,
   matchTypeLabels,
   skillTierLabels,
 } from "@/features/matches/labels";
+import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
 import type {
   TeamDetail,
   TeamMatchItem,
@@ -195,11 +195,7 @@ export function TeamDetailTabs({
                         aria-hidden="true"
                         className="inline-block size-1 rounded-full bg-ink-muted/70"
                       />
-                      <span>
-                        {areaLabels[nextMatch.area ?? ""] ??
-                          nextMatch.field?.name ??
-                          "Chưa có sân"}
-                      </span>
+                      <span>{resolveMatchVenueLabel(nextMatch)}</span>
                     </span>
                   </p>
                 </li>

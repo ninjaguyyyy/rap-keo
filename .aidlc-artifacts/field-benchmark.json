@@ -1,0 +1,48 @@
+{
+  "gate": {
+    "p95Passed": true,
+    "errorRatePassed": true,
+    "resultCapPassed": true,
+    "queryMixPassed": true,
+    "hitCoveragePassed": true,
+    "noResultCoveragePassed": true
+  },
+  "environment": {
+    "database": "PostgreSQL/PostGIS",
+    "node": "v24.18.0",
+    "fixtureSeed": "field-nfr-u1-v1",
+    "rowCount": 10000,
+    "verifiedRows": 9500,
+    "pendingRows": 500,
+    "concurrency": 5,
+    "workerConnections": 5,
+    "warmupRequests": 20,
+    "measuredRequests": 100
+  },
+  "metrics": {
+    "p50Ms": 50.24,
+    "p95Ms": 70.38,
+    "maxMs": 85.77,
+    "errorRate": 0,
+    "resultMax": 10,
+    "queryClassCounts": {
+      "exact": 40,
+      "prefix-2": 20,
+      "prefix-20": 10,
+      "prefix-80": 10,
+      "no-result": 10,
+      "variant": 10
+    },
+    "queryClassP95Ms": {
+      "exact": 84.6,
+      "prefix-2": 70.36,
+      "prefix-20": 50.32,
+      "prefix-80": 51.25,
+      "no-result": 51.63,
+      "variant": 50.66
+    },
+    "hitRequests": 90,
+    "noResultRequests": 10
+  },
+  "status": "passed"
+}

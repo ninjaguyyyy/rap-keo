@@ -1,35 +1,39 @@
-# Code Structure
+# Cấu trúc mã
 
-## Organization
-- `src/app/` — App Router pages, layouts, route handlers và route groups `(auth)`, `(main)`, `(match)`, `(team)`, `(tournament)`.
-- `src/features/` — domain packages: auth, matches, teams, tournaments, notifications, pwa.
-- `src/components/ui/` — Base UI wrappers dùng chung: button, input, select, dialog, tabs, card, badge, textarea, popover.
-- `src/components/layout/` — sticky header và scroll behavior.
-- `src/lib/` — auth, DB singleton, sessions, email, storage, geo, web push và utility.
-- `prisma/` — schema và lịch sử migration PostGIS.
-- `docs/` — PRD, ERD, ingest contract, design system mocks.
-- `scripts/` — seed project và seed dữ liệu cho một user.
-- `public/` — PWA assets, logo, images, manifest và service worker.
+## Tổ chức module
 
-## File Classification
-- **Page/Layout/Route Handler**: `src/app/**`
-- **UI components**: `src/components/**`, `src/features/**/components/**`
-- **Service/Use Case**: `actions.ts`, MVP/tournament domain helpers, match parser
-- **Repository/Query**: `queries.ts`, `src/lib/db.ts`, direct Prisma calls in actions/routes
-- **Schemas/Validation**: feature `schemas.ts`, Zod ingest schemas
-- **Model**: `prisma/schema.prisma`, generated enum imports
-- **Configuration/Infrastructure**: root configs, Docker Compose, GitHub keep-alive workflow
-- **Assets/Static**: `public/`, `src/app/globals.css`
+- `src/app/`: App Router pages/layouts và API route handlers; route group tách auth, main, match detail, team detail và tournament detail.
+- `src/features/`: feature modules với actions, queries, schemas, labels, components và tests.
+- `src/components/ui/`: shadcn/Base UI primitives.
+- `src/components/layout/`: shared layout, navigation, notification/PWA UI.
+- `src/lib/`: auth/session, DB, email, storage, geo, slug, web-push và utilities.
+- `src/types/`: module augmentation NextAuth.
+- `prisma/`: schema, 34 migration directories và database evolution.
+- `scripts/`: seed và evidence/migration scripts cho field lifecycle.
+- `public/`: PWA assets, service worker, logo và ảnh runtime.
+- `docs/`: PRD/ERD/API docs và năm standalone HTML prototypes.
+- `.github/workflows/`: keep-alive và field unit CI workflow.
 
-## Select Pattern
-`src/components/ui/select.tsx` định nghĩa `Select = SelectPrimitive.Root`, `SelectValue` wrapper và `SelectItem` -> `ItemText`. Feature call sites hiện mix hai pattern: tự render mapped label trong `SelectValue` hoặc để item text được primitive chọn. Raw enum/id nằm trong controlled state; form submit qua `name` hoặc hidden input tùy component.
+## Phân loại source chính
 
-## Code Patterns
-- Feature-first imports qua alias `@/`.
-- Server actions bắt đầu bằng Zod parse và session/ownership check.
-- Multi-write domain state dùng Prisma transaction.
-- UI text tiếng Việt; code/comment kỹ thuật chủ yếu tiếng Anh lẫn Việt.
-- Label enums tập trung trong `labels.ts`; option-specific UI đôi lúc vẫn map inline.
+- **Controller/Handler**: `src/app/api/**/route.ts`, `src/app/**/page.tsx`, server actions.
+- **Service/UseCase**: query/action orchestration trong `features`; `mvp-vote.ts`, `round-robin.ts`, `ai-parser.ts`, field transaction/search.
+- **Repository/DAO**: không có lớp repository riêng; Prisma calls nằm trong actions/queries.
+- **Model/Entity**: Prisma schema, generated enum types, DTO trong feature files và Zod schemas.
+- **Utility/Helper**: `src/lib/*`, labels, normalize, slugify, geo, round-robin.
+- **Middleware**: Auth.js `src/middleware.ts`, `src/auth.config.ts`.
+- **Test**: 20 test files cạnh feature; Vitest setup tại `src/test/setup.ts`.
+- **Migration**: `prisma/migrations/**/migration.sql`.
+- **Static/Asset**: `public/**`, `src/app/globals.css`, docs HTML/JPG.
 
-## Select-Impact Surface
-14 file import `@/components/ui/select`: foundation plus match, team và tournament components. `team-detail-tabs.tsx` không import Select; nó được coi là consumer gần của intent vì hiển thị team detail và mở các dialog có Select.
+## Patterns
+
+- Import alias `@/*` → `src/*`.
+- UI theo feature folder; shared controls theo `src/components/ui`.
+- Server Action dùng `"use server"`, Zod, session/role check và Prisma.
+- Client component chỉ khai báo `"use client"` khi cần state/events/browser APIs.
+- Comments/code kỹ thuật hiện chủ yếu tiếng Việt/Anh trộn; quy tắc team yêu cầu code/comments mới bằng tiếng Anh.
+
+## HTML prototype surface
+
+Năm HTML đều không có import graph vào `src/`, `scripts/`, config hoặc package scripts. `docs/home-mock.html` tham chiếu `docs/home_bg.jpg`; các file còn lại self-contained qua inline style/script/CDN. Source production chỉ có comment references tới `football-design.html`; đây là lịch sử thiết kế, không phải runtime edge.

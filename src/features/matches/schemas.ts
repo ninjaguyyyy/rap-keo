@@ -6,6 +6,8 @@ import {
   MatchSkillTier,
   MatchType,
 } from "@/generated/prisma/enums";
+import { venueInputSchema } from "@/features/fields/schemas";
+import type { FieldErrorCode } from "@/features/fields/errors";
 
 // Giá trị enum hợp lệ (dùng cho z.enum literal).
 const matchTypeEnum = z.enum([
@@ -29,9 +31,7 @@ const skillTierEnum = z.enum([
 // timestamp +07:00 để lưu đúng ý user, bất kể timezone máy chạy.
 const VN_OFFSET = "+07:00";
 
-// Sân: free text (label sân hoặc text tự do). MVP dùng combobox gợi ý 4 sân
-// nhưng cho phép nhập text khác (sân mới). Card display fallback hiện text thô.
-const areaSchema = z.string().trim().min(1, "Chọn sân").max(120, "Tối đa 120 ký tự");
+const areaSchema = z.string().trim().max(160, "Tối đa 160 ký tự").optional();
 
 // Mảng timestamp "đã ghép" dạng "YYYY-MM-DDTHH:mm" từ form (client ghép date+slot).
 // Transform sang Date +07:00, validate format/date hợp lệ, loại trùng.
@@ -62,14 +62,13 @@ const skillTiersSchema = z
   .array(skillTierEnum)
   .min(1, "Chọn ít nhất 1 trình độ");
 
-// hasField: đã có sân cụ thể hay chưa (boolean).
 export const createMatchSchema = z.object({
   matchType: matchTypeEnum,
   fieldType: fieldTypeEnum,
-  hasField: z.boolean(),
   skillTiers: skillTiersSchema,
   playTimes: playTimesSchema,
   neededPlayers: z.number().int().min(1, "Thiếu người tối thiểu là 1").max(30, "Thiếu người tối đa là 30").optional(),
+  venue: venueInputSchema,
   area: areaSchema,
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự").optional(),
 }).superRefine((data, ctx) => {
@@ -91,7 +90,8 @@ export type CreateMatchInput = z.infer<typeof createMatchSchema>;
 export type CreateMatchState = {
   ok?: boolean;
   error?: string;
-  fieldErrors?: Partial<Record<keyof CreateMatchInput, string>>;
+  errorCode?: FieldErrorCode;
+  fieldErrors?: Partial<Record<keyof CreateMatchInput | "hasField", string>>;
 };
 
 export const updateMatchNeededPlayersSchema = z.object({

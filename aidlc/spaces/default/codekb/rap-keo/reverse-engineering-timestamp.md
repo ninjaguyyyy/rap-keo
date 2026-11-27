@@ -2,34 +2,29 @@
 
 ## Run Record
 
-- Date: 2026-11-21T16:27:40Z
-- Commit: 543fc39dd8c00d5d03d7bf32348c758464896d65
-- Intent: select-label-display
-- Breadth: full rescan
-- Depth: Minimal
+- Date: 2026-11-27
+- Commit: 7c44eb74a83eb20865ea16c941fa34be7bfc88b6
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: select-label-display
-fingerprint: 160e623177326a5725a9a0c288a770bff945eddf
+intent: remove-html-mocks
+fingerprint: 1530c7509bd0782b8ed06379b158a7660b2e04fa
 analyzed:
   paths:
     - ./
   components:
-    - Select UI Foundation
     - Authentication
     - Matches
     - Teams
+    - Fields
     - Tournaments
-    - Notifications & PWA
-    - Facebook Ingest
-    - Persistence & Infrastructure
+    - Notifications and PWA
+    - API and Integrations
+    - Shared UI and Design System
+    - Data and Migrations
 shallow:
-  paths:
-    - prisma/migrations/
-    - public/
-    - docs/*-mock.html
+  paths: []
 ```

@@ -1,0 +1,170 @@
+name: U1 Field
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PNPM_VERSION: 12.21.0
+  NODE_VERSION: 22
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u1-field-coverage-${{ github.sha }}
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 30
+
+  privacy-a11y:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run src/features/fields/observability.test.ts
+      - run: pnpm exec vitest run src/features/fields/components/field-combobox.test.tsx src/features/matches/components/match-form.field.test.tsx src/features/teams/components/create-team-match-dialog.field.test.tsx
+
+  integration:
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: rapkeo
+          POSTGRES_PASSWORD: rapkeo
+          POSTGRES_DB: rapkeo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rapkeo -d rapkeo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://rapkeo:rapkeo@localhost:5432/rapkeo_test
+      DIRECT_URL: postgresql://rapkeo:rapkeo@localhost:5432/rapkeo_test
+      U1_TEST_DATABASE_URL: postgresql://rapkeo:rapkeo@localhost:5432/rapkeo_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/fields-migration-preflight.ts --report .aidlc-artifacts/field-migration.json
+      - run: pnpm exec prisma migrate deploy
+      - run: pnpm exec vitest run src/features/fields/migration.integration.test.ts src/features/fields/match-attachment.integration.test.ts
+      - run: pnpm exec tsx scripts/field-search-benchmark.ts --report .aidlc-artifacts/field-benchmark.json
+      - run: pnpm exec tsx scripts/field-search-explain.ts --report .aidlc-artifacts/field-explain.json
+      - run: pnpm exec tsx scripts/field-rollback-matrix.ts --report .aidlc-artifacts/field-rollback.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u1-field-evidence-${{ github.sha }}
+          path: .aidlc-artifacts/
+          if-no-files-found: warn
+          retention-days: 30
+
+  build-candidate:
+    needs: [integration, privacy-a11y]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: |
+          tar -czf rap-keo-candidate.tar.gz .next
+          sha256sum rap-keo-candidate.tar.gz > rap-keo-candidate.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rap-keo-candidate-${{ github.sha }}
+          path: |
+            rap-keo-candidate.tar.gz
+            rap-keo-candidate.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build-candidate
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rap-keo-candidate-${{ github.sha }}
+      - name: Verify immutable candidate
+        run: sha256sum --check rap-keo-candidate.sha256
+      - name: Enforce Supabase TLS for runtime and migration
+        shell: bash
+        run: |
+          [[ "$DATABASE_URL" == *"sslmode=verify-full"* ]]
+          [[ "$DIRECT_URL" == *"sslmode=verify-full"* ]]
+      - name: Hosting provider selection blocks activation
+        run: |
+          echo "Blocked: select the Next.js hosting provider and add deploy:staging --artifact <candidate-digest>."
+          exit 1
+
+  production-approval:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Production approval contract
+        run: echo "Production requires explicit environment approval and the staging candidate digest."
+
+  deploy-production:
+    needs: production-approval
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+    steps:
+      - name: Hosting provider selection blocks activation
+        run: |
+          echo "Blocked: select the Next.js hosting provider and add deploy:production --artifact <approved-digest>."
+          exit 1

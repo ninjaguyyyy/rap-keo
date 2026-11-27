@@ -16,6 +16,7 @@ import {
   resolveSides,
 } from "@/features/matches/components/card-shared";
 import type { TeamMatchItem, TeamRecentMatch } from "../queries";
+import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
 import { TeamAvatar } from "./team-avatar";
 import { CreateTeamMatchDialog } from "./create-team-match-dialog";
 
@@ -112,7 +113,7 @@ function MatchRow({
           : { label: "Hòa", className: "bg-accent-yellow text-ink" }
       : null;
 
-  const venue = match.field?.name ?? match.area ?? "Chưa có sân";
+  const venue = resolveMatchVenueLabel(match);
 
   return (
     <Link href={`/matches/${match.id}`} className="block">

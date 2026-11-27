@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "old-artifact-verified-read",
+      "passed": true
+    },
+    {
+      "id": "old-artifact-sparse-pending-read",
+      "passed": true
+    },
+    {
+      "id": "new-artifact-null-safe-read",
+      "passed": true
+    },
+    {
+      "id": "canonical-display-precedence",
+      "passed": true
+    },
+    {
+      "id": "match-relation-preserved",
+      "passed": true
+    },
+    {
+      "id": "snapshot-preserved",
+      "passed": true
+    }
+  ],
+  "gate": {
+    "compatibilityPassed": true
+  },
+  "status": "passed"
+}

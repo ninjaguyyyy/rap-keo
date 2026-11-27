@@ -1,88 +1,72 @@
-# Architecture
-
 ## Architecture Analysis
 
 ### System Overview
-Một Next.js 16 App Router monolith full-stack. Server Components đọc dữ liệu qua feature query modules; Client Components gọi Server Actions hoặc route handlers; Prisma 7 truy cập PostgreSQL/PostGIS. Supabase, Resend, Web Push, Google OAuth và Gemini là tích hợp ngoài.
+
+Ứng dụng là một Next.js App Router monolith, render server/client component và thực hiện mutation bằng Route Handlers cùng Server Actions. Prisma kết nối PostgreSQL/PostGIS. Supabase lưu ảnh, Resend gửi email, Auth.js quản lý session, Google GenAI hỗ trợ parse kèo, web-push/SSE cung cấp thông báo.
 
 ### Architectural Style
-- **Modular monolith theo feature**: auth, matches, teams, tournaments, notifications dưới `src/features`.
-- **Full-stack rendering**: route/page, server action và data access nằm cùng repository.
-- **Event-lite**: in-process SSE bus và DB notification cho admin; Web Push là best-effort.
+
+**Modular monolith theo feature**. Bằng chứng: `src/app/` là boundary routing; `src/features/{auth,matches,fields,teams,tournaments,notifications,pwa}/` gom UI, action, schema và query; `src/lib/` chứa integration dùng chung; `prisma/schema.prisma` là data model duy nhất. Đây không phải microservice: cùng deployment, transaction và database surface.
 
 ### Component Relationships
+
 ```mermaid
 flowchart LR
-  Browser --> Pages[App Router pages]
-  Pages --> Components[Feature and UI components]
-  Components --> Actions[Server Actions]
-  Pages --> Queries[Feature queries]
-  Actions --> Session[Auth and authorization]
-  Actions --> Prisma[Prisma client]
-  Queries --> Prisma
-  Prisma --> DB[(PostgreSQL + PostGIS)]
-  Actions --> Storage[Supabase Storage]
-  Actions --> Push[Web Push]
-  Actions --> AI[Gemini]
-  Routes[Route Handlers] --> Prisma
-  Routes --> Session
-  Ingest[Facebook crawler] --> Routes
+  Browser[Browser or PWA] --> Next[Next.js App Router]
+  Next --> Pages[Pages and Client Components]
+  Next --> Actions[Server Actions and Route Handlers]
+  Actions --> Auth[Auth and Session]
+  Actions --> Features[Feature Modules]
+  Features --> Prisma[Prisma Client]
+  Prisma --> DB[(PostgreSQL and PostGIS)]
+  Features --> Supabase[Supabase Storage]
+  Features --> Resend[Resend Email]
+  Features --> AI[Google GenAI]
+  Features --> Push[Web Push and SSE]
 ```
 
-Text fallback: browser đi qua App Router vào feature components; components gọi server actions, còn server-rendered pages gọi queries; cả hai kiểm tra auth khi cần và đi qua Prisma tới PostgreSQL. Các boundary riêng nối tới Supabase, push, Gemini và crawler.
+*Dạng văn bản:* trình duyệt gọi Next.js; pages/component gọi actions/handlers; module nghiệp vụ kiểm tra session/validation rồi truy cập Prisma hoặc integration ngoài. Database tập trung là hệ thống ghi chính.
 
 ### Data Flow
-- Form dùng React state, hidden input hoặc `name` để submit raw option value.
-- Route/page/action validate bằng Zod, kiểm tra session/ownership, thực thi Prisma transaction và `revalidatePath`.
-- Data domain giữ enum/id, label chỉ được map khi render UI.
-- Tài sản đội/giải upload lên Supabase; DB giữ URL.
+
+- UI form tạo dữ liệu, Server Action parse bằng Zod, kiểm tra `requireUser`/`requireAdmin`, gọi transaction/query Prisma, sau đó `revalidatePath`.
+- Bảng kèo công khai gọi `listMatches`, đọc match/field/team từ DB, chuyển sang row UI rồi render.
+- Field search/attach dùng schema chuẩn hóa, query và transaction; PostGIS xử lý vị trí bằng SQL raw có kiểm soát.
+- Notification được lưu DB, phát qua SSE; push là best-effort và dọn subscription 404/410.
+- Auth.js JWT giữ `sub`/role; route pages bảo vệ bằng middleware, mutation bảo vệ lại trong server boundary.
 
 ### Key Design Decisions
-- Raw value và display label tách nhau qua Prisma enum plus `labels.ts`; điều này giữ contract server ổn định.
-- Base UI Select được bọc tại `src/components/ui/select.tsx`; `SelectItem` bọc children trong `ItemText`.
-- Controlled Select trong form thường render label thủ công qua `SelectValue`, vì state chứa raw value.
-- Geography dùng PostgreSQL raw SQL/unsupported Prisma field thay vì ORM-native geometry.
-- Auth session JWT; protected route được guard riêng trong Edge middleware, server actions tự gọi `requireUser/requireAdmin`.
+
+- Một repo/monolith giảm overhead integration và cho phép transaction xuyên feature.
+- Prisma + PostGIS dùng raw SQL cho các truy vấn geography mà Prisma không biểu diễn trực tiếp.
+- UI production dùng semantic tokens trong `src/app/globals.css` và `DESIGN.md`; các HTML mock không tham gia graph runtime.
+- Public match view hiện được tái sử dụng cho dữ liệu DB thật nhưng vẫn mang tên `Mock*`, localStorage report state và một route mock riêng; đây là technical naming/transition debt.
+- CI build/deploy workflow hiện tạo candidate và gate, nhưng staging/production vẫn bị chặn ở bước chọn hosting provider; không suy diễn deployment production đã hoạt động.
 
 ### Improvement Opportunities
-- Chuẩn hóa Select thành contract option `{ value, label }` và helper resolve label để một rule phục vụ mọi call site.
-- Thêm automated test cho UI Select và form submit separation (`label` hiển thị, `value` submit).
-- Thay checks theo text/unique error bằng typed Prisma handling nhất quán.
-- Bổ sung CI cho lint, typecheck và test.
+
+- Xóa bốn HTML đã track và quyết định rõ với prototype chưa track cùng `docs/home_bg.jpg` sau khi HTML không còn consumer.
+- Xóa các comment tham chiếu `docs/football-design.html`, hoặc chuyển rationale vào `DESIGN.md`/source comment không phụ thuộc prototype.
+- Tách khái niệm `mock` khỏi type/component runtime nếu luồng production cần được giữ: dùng tên như `OpenMatchListItem`, `PublicMatchFlowActions` và bỏ route dữ liệu giả khi được requirements xác nhận.
+- Chia các action/component trên 500 dòng theo sub-operation để giảm blast radius.
 
 ## Interaction Diagrams
 
-### Select option interaction
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant S as Select Root
-  participant I as SelectItem
-  participant V as SelectValue
-  participant F as Form State
-  U->>I: Chọn option
-  I->>S: option.value
-  S->>F: onValueChange(value)
-  F->>V: state value -> map sang label
-  V-->>U: Hiển thị label
-  F-->>F: Submit raw value
+  participant UI as Next.js UI
+  participant A as Server Action
+  participant DB as Prisma/PostgreSQL
+  participant N as Notification or Push
+  U->>UI: Submit match/team action
+  UI->>A: FormData and intent
+  A->>A: Zod validate and requireUser/requireAdmin
+  A->>DB: query or transaction
+  DB-->>A: committed result
+  A->>N: optional notification/push
+  A-->>UI: success or structured error
+  A->>UI: revalidatePath
 ```
 
-Text fallback: người dùng chọn item; root phát raw value; state lưu value; trigger resolve label để hiển thị; form vẫn submit raw value.
-
-### Match state interaction
-```mermaid
-sequenceDiagram
-  participant U as User
-  participant C as Match component
-  participant A as Server action
-  participant D as Prisma/PostgreSQL
-  U->>C: Tạo hoặc ghép kèo
-  C->>A: FormData/raw enum values
-  A->>A: Zod + session/ownership
-  A->>D: Transaction/state update
-  D-->>A: Persisted result
-  A-->>C: Action state + revalidation
-```
-
-Text fallback: UI gửi raw enum values, server action validate và kiểm quyền, sau đó cập nhật trạng thái trong transaction và revalidate trang.
+*Dạng văn bản:* người dùng submit, server validate và authorize, transaction ghi database, thông báo được phát nếu áp dụng, rồi UI nhận trạng thái và trang được revalidate.

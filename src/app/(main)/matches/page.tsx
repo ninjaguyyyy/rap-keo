@@ -5,7 +5,8 @@ import { MockOpenMatchesList } from "@/features/matches/components/mock-open-mat
 import { ScrollToTopOnMount } from "@/components/layout/scroll-to-top-on-mount";
 import { getCurrentUser } from "@/lib/session";
 import { getActiveMyMatch, listMatches, parseMatchFilters } from "@/features/matches/queries";
-import { areaLabels, fieldTypeLabels, skillTierLabels } from "@/features/matches/labels";
+import { fieldTypeLabels, skillTierLabels } from "@/features/matches/labels";
+import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
 import type { OpenMatch } from "@/features/matches/mock-open-data";
 
 type MatchRow = Awaited<ReturnType<typeof listMatches>>[number];
@@ -71,11 +72,7 @@ function toOpenMatch(match: MatchRow, preferUpcoming: boolean): OpenMatch | null
     match.team?.name ??
     match.creator.name ??
     "Đội chủ nhà";
-  const district =
-    areaLabels[match.area ?? ""] ??
-    match.area ??
-    match.field?.name ??
-    "Chưa rõ khu vực";
+  const district = resolveMatchVenueLabel(match, "Chưa rõ khu vực");
 
   const matchType =
     match.matchType === "FIND_OPPONENT" ||

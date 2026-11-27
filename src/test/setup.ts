@@ -12,29 +12,33 @@ class TestResizeObserver implements ResizeObserver {
   disconnect() {}
 }
 
-Object.defineProperty(window, "ResizeObserver", {
-  configurable: true,
-  value: TestResizeObserver,
-});
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "ResizeObserver", {
+    configurable: true,
+    value: TestResizeObserver,
+  });
+}
 
 Object.defineProperty(globalThis, "ResizeObserver", {
   configurable: true,
   value: TestResizeObserver,
 });
 
-if (!globalThis.PointerEvent) {
+if (typeof MouseEvent !== "undefined" && !globalThis.PointerEvent) {
   Object.defineProperty(globalThis, "PointerEvent", {
     configurable: true,
     value: MouseEvent,
   });
 }
 
-if (!HTMLElement.prototype.hasPointerCapture) {
-  HTMLElement.prototype.hasPointerCapture = () => false;
-  HTMLElement.prototype.setPointerCapture = () => undefined;
-  HTMLElement.prototype.releasePointerCapture = () => undefined;
-}
+if (typeof HTMLElement !== "undefined") {
+  if (!HTMLElement.prototype.hasPointerCapture) {
+    HTMLElement.prototype.hasPointerCapture = () => false;
+    HTMLElement.prototype.setPointerCapture = () => undefined;
+    HTMLElement.prototype.releasePointerCapture = () => undefined;
+  }
 
-if (!HTMLElement.prototype.scrollIntoView) {
-  HTMLElement.prototype.scrollIntoView = () => undefined;
+  if (!HTMLElement.prototype.scrollIntoView) {
+    HTMLElement.prototype.scrollIntoView = () => undefined;
+  }
 }

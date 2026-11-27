@@ -8,7 +8,8 @@
 import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { MyMatchItem } from "../queries";
-import { areaLabels, formatPlayTimes, matchTypeLabels } from "../labels";
+import { formatPlayTimes, matchTypeLabels } from "../labels";
+import { resolveMatchVenueLabel } from "../venue-label";
 import { MatchStatusPanel } from "./match-status-panel";
 
 // Icon + badge/dot trong trigger. PopoverTrigger render=<button> (đã set className
@@ -51,8 +52,7 @@ function FabInner({ match }: { match: MyMatchItem }) {
 
 // Header gọn của popover: loại kèo + sân + giờ đá (1-2 dòng, không tràn).
 function PopoverHeader({ match }: { match: MyMatchItem }) {
-  const area =
-    areaLabels[match.area ?? ""] ?? match.field?.name ?? "Chưa có sân";
+  const area = resolveMatchVenueLabel(match);
   return (
     <div className="min-w-0">
       <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">

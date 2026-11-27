@@ -1,0 +1,9 @@
+manifest	c35018e049accb447549dff00ea3d0d2d44c57155c6c73852e7c14ec93e96bef	-
+	src/features/matches/components/area-combobox.tsx	100644	e5e503660bb642665029e9608f06d91e93bd256d8647d856ad3e54dffc48e99b
+	src/features/teams/components/create-team-dialog.test.tsx	100644	ddb1ccd479dea5b3133aee41d604f2780e1905a13567eebf02015860878c21c5
+	src/features/teams/components/create-team-dialog.tsx	100644	66a2265d703284eb247510fe747a983ce2b37ad946d07702f763a5558c4ff2ef
+	src/features/teams/components/team-form.test.tsx	100644	2de084ae1b92f7831117397a827bb8bd7831a57a2784016424ac6dcd46b90e12
+	src/features/teams/components/team-form.tsx	100644	34bcdc2f192b4439edef9d9e0df2fcfa937dae845f6aba46abbc33b932002f3f
+	src/features/teams/components/team-preview-card.tsx	100644	ca14b12e1cb016c84e40b1bb8adaaf8a0b383cd8fabc314b2cdd18a4e9bdd276
+	src/features/teams/components/team-primary-color-field.tsx	100644	0133e59e3edfff9489272bd1bdbee8713ccd4ec9a892cc348cefc06843835f87
+	vitest.config.mts	100644	bd34011a2adf8aab9e908329eab141075186831d0726e6ef59c618117b5b59af

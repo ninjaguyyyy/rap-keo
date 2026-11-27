@@ -26,8 +26,9 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { fieldTypeLabels, timeSlotLabels } from "@/features/matches/labels";
-import { AreaCombobox } from "@/features/matches/components/area-combobox";
+import { FieldCombobox } from "@/features/fields/components/field-combobox";
 import { PlaytimePicker } from "@/features/matches/components/playtime-picker";
+import type { VenueInput } from "@/features/fields/types";
 import { createTeamMatch } from "../actions";
 import type { CreateTeamMatchState } from "../schemas";
 import type { FieldType } from "@/generated/prisma/enums";
@@ -59,7 +60,8 @@ export function CreateTeamMatchDialog({ teamId }: Readonly<{ teamId: string }>) 
   const [fieldType, setFieldType] = useState<FieldType>("F7");
   const [playDate, setPlayDate] = useState<string>(todayStr);
   const [playHour, setPlayHour] = useState<string>("19:30");
-  const [area, setArea] = useState<string>("");
+  const [fieldQuery, setFieldQuery] = useState("");
+  const [venue, setVenue] = useState<VenueInput>({ kind: "none" });
   const [opponentName, setOpponentName] = useState<string>("");
   const [sideAName, setSideAName] = useState<string>("");
   const [sideBName, setSideBName] = useState<string>("");
@@ -75,6 +77,8 @@ export function CreateTeamMatchDialog({ teamId }: Readonly<{ teamId: string }>) 
       setOpponentName("");
       setSideAName("");
       setSideBName("");
+      setFieldQuery("");
+      setVenue({ kind: "none" });
     }
   }, [state]);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -216,18 +220,19 @@ export function CreateTeamMatchDialog({ teamId }: Readonly<{ teamId: string }>) 
             </Select>
           </div>
 
-          {/* Khu vực / sân (autocomplete, tùy chọn). */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="match-area">
-              Khu vực / sân{" "}
+            <Label htmlFor="team-match-field-venue">
+              Sân{" "}
               <span className="font-normal text-ink-subtle">(tùy chọn)</span>
             </Label>
-            <AreaCombobox name="area" value={area} onChange={setArea} />
-            {state.fieldErrors?.area ? (
-              <p className="text-sm text-destructive">
-                {state.fieldErrors.area}
-              </p>
-            ) : null}
+            <FieldCombobox
+              id="team-match-field-venue"
+              query={fieldQuery}
+              value={venue}
+              onQueryChange={setFieldQuery}
+              onChange={setVenue}
+              error={state.fieldErrors?.venue}
+            />
           </div>
 
           <PlaytimePicker

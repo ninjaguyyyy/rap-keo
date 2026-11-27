@@ -1,0 +1,45 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-11-26T14:59:50.120Z
+**Iteration:** 2
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | `aidlc/spaces/default/intents/261123-team-create-ui/construction/u1-team-create-ui/functional-design/functional-spec.md` > `Screen State Machine` và `State Invariants` | State machine không mô tả close/cancel khi đang `Pending`, cũng như reset hay bảo toàn lỗi/state khi đóng rồi mở lại. Vì action hiện có vẫn có thể hoàn tất sau khi popup đóng và `onSuccess` vẫn chạy, developer không có căn cứ để chọn hành vi an toàn cho submit đang chạy, reopen và việc đóng khẩn khi đang retry. | Bổ sung các transition cho close/Escape ở `Pending` và chính sách reset giữ/khởi tạo lại form khi reopen; xác định cách xử lý `onSuccess` nếu dialog đã bị đóng trong lúc action chạy và cách xóa lỗi action-state khi người dùng đóng. | Unresolved |
+| R-02 | Major | `aidlc/spaces/default/intents/261123-team-create-ui/construction/u1-team-create-ui/functional-design/frontend-components.md` > `TeamPrimaryColorField` > Interaction; `functional-spec.md` > Workflow 2 | Popup màu chưa có contract tương tác và accessibility đầy đủ: không xác định popup có mở khi cùng trigger được bấm lần hai, focus khi mở, Tab/arrow navigation, cách đặt tên 5 family trigger, `aria-expanded`/`aria-controls`/selected, hoặc trả focus về trigger khi Escape/outside-close. Điều này không đủ để đảm bảo AC1.3.4 và AC1.4.3 dù các control là button thật. | Chỉ định rõ state transition mở/đóng/toggle, semantic ARIA, tên tiếng Việt, thứ tự phím/tab, focus khi mở và vị trí focus khi đóng; nêu rõ handler Escape chỉ `stopPropagation` khi popup thực sự mở và test được Escape liên tiếp. | Resolved (reviewer) |
+| R-03 | Major | `aidlc/spaces/default/intents/261123-team-create-ui/construction/u1-team-create-ui/functional-design/frontend-components.md` > `TeamForm` và `Shared Component Constraints`; `functional-spec.md` > Workflow 3 bước 4 | Thiết kế yêu cầu mọi field lỗi có `aria-invalid`/`aria-describedby` và focus first-invalid, nhưng ràng buộc giữ nguyên public props của `AreaCombobox`; implementation hiện tại không nhận `id`, `aria-invalid`, `aria-describedby` hay ref và input không có `id="team-area"` tương ứng với `Label`. Do đó `TeamForm` không thể gắn lỗi/focus đúng cho `homeArea` chỉ bằng API hiện có. | Thống nhất một contract có thể implement: cho phép các props accessibility không hình ảnh (`id`, `inputRef` hoặc `aria-describedby`/`aria-invalid`) hoặc mô tả rõ cơ chế khác do owner thực hiện; đồng thời chỉ ra control ref cho từng field và thứ tự first-invalid theo name/skill/color/area. | Resolved (reviewer) |
+| R-04 | Major | `docs/team-create-ui-prototype.html` > `.palette-group`/các `shade-row`; `frontend-components.md` > bảng `Existing enum groups` | Prototype đã duyệt hiển thị 3 child swatch trong nhóm Purple nhưng cả ba đều gửi `PURPLE_STORM`, trong khi design nói child choice tương ứng one-to-one với 8 enum và bảng nhóm chỉ có một Purple child. Ba tone màu khác nhau trong prototype sẽ hoặc cập nhật preview bằng màu không tồn tại trong persisted enum, hoặc tạo ba lựa chọn cùng giá trị không khớp prototype. | Chọn một mapping duy nhất: chỉ giữ đúng 8 child swatch/enum và sửa mô tả visual tương ứng, hoặc xác nhận rõ các duplicate chỉ là decoration không thể chọn. Ghi rõ representative dot và danh sách child label/hex cho đủ 5 family; không để implementation suy ra khác prototype. | Resolved (reviewer) |
+| R-05 | Major | `aidlc/spaces/default/intents/261123-team-create-ui/construction/u1-team-create-ui/functional-design/frontend-components.md` > `TeamPreviewCard` | Preview chưa đạt tiêu chí fidelity có thể implement theo `TeamCard`: thiết kế yêu cầu initials “up to the first two words”, nhưng `TeamAvatar` hiện tại chỉ lấy ký tự đầu tiên của tên và `TeamCard` có avatar 80px, name truncate, Link và metadata/icon cụ thể. Artifact không xác định tái dùng/trích xuất presentation chung hay được phép fork, và cũng không cố định kích thước, placeholder, truncate và avatar behavior cho preview. | Định nghĩa `TeamPreviewCard` bằng prop contract hoặc bằng một shared presentational variant dùng bởi cả `TeamCard` và preview; xác định chính xác avatar initials, kích thước, truncate/wrap, placeholder, background/scoreboard/scrim, metadata fallback và icon để một màu/name update không làm lệch visual card thật. | Unresolved |
+| R-06 | Major | `aidlc/spaces/default/intents/261123-team-create-ui/construction/u1-team-create-ui/functional-design/functional-spec.md` > Workflow 4 bước 1–3; `frontend-components.md` > `TeamCreateShell` | Mobile/tablet/desktop chỉ được mô tả theo vùng và breakpoint; không có contract layout đủ cụ thể cho virtual keyboard, visual viewport, vùng scroll độc lập và footer safe-area. `min-height: 0`, `100dvh`/visual viewport, cách scroll focused control cùng error và hành vi khi danh sách popup vượt vùng scroll không được xác định. | Chỉ định ownership của `height`/`min-height`/overflow ở từng shell, cơ chế theo visual viewport khi keyboard mở, safe-area padding của CTA, và luồng `scrollIntoView` cho focused field + error. Xác định popup color/combobox render/clip/overflow khi nằm trong form scroller. | Resolved (reviewer) |
+| R-07 | Major | `aidlc/spaces/default/intents/261123-team-create-ui/construction/u1-team-create-ui/functional-design/traceability.json` > coverage `AC1.4.5`; `frontend-components.md` > `Validation and Feedback` | AC1.4.5 được đánh `OK` trỏ tới `frontend-components.md`, nhưng artifact không có inventory test, scenario regression cho create/edit, hoặc command/tiêu chí xác minh lint, typecheck, test, build và coverage. Đây là một coverage có cơ sở ID nhưng thiếu nội dung thiết kế để developer triển khai và kiểm tra. | Bổ sung ma trận test tối thiểu cho trigger/focus/close, 4 FormData entry, pending/duplicate submit, field/global errors/retry, popup Escape, responsive và edit `id`/`cover`; nêu command/quality gate hiện có và cập nhật target traceability tới phần cụ thể đó. | Resolved (reviewer) |
+
+> R-01 Reviewer note: `functional-spec.md` đã nêu remount và cách xử lý kết quả sau khi đóng, nhưng invariant “chặn submit trùng sau close/reopen” mâu thuẫn với việc form mới bắt đầu từ state mặc định. Khi dialog cũ đóng, request cũ vẫn chạy; chưa có pending/idempotency key dùng chung hoặc rule chặn form mới submit, và chưa có cơ chế xác định `onSuccess` của request cũ để không đóng một dialog đã được mở lại.
+
+> R-02 Reviewer note: Palette hiện quy định ARIA, focus, Tab/arrow-key, Escape chỉ chặn propagation khi popup mở, outside-close và trả focus về trigger; prototype cũng đã cố định các control button.
+
+> R-03 Reviewer note: `AreaCombobox` có bridge props `id`/`inputRef`/`aria-invalid`/`aria-describedby`, owner ref, stable error ID, Escape ordering và vị trí `homeArea` trong first-invalid flow đã được xác định.
+
+> R-04 Reviewer note: Prototype hiện có đúng 8 child swatch tương ứng một-một với 8 enum; nhãn và hex của từng lựa chọn cũng nhất quán với bảng nhóm màu trong frontend design.
+
+> R-05 Reviewer note: Hai khối `TeamPreviewCard` trong `frontend-components.md` vẫn mâu thuẫn về initials: khối đầu quy định tối đa hai từ, còn khối sau quy định bám `TeamAvatar` hiện tại. Prototype cũng dùng initials hai từ. Developer vẫn phải đoán preview phải theo hai chữ cái hay implementation hiện tại của `TeamAvatar`.
+
+> R-06 Reviewer note: Thiết kế đã có `100dvh`/`visualViewport`, owner overflow duy nhất, `min-height: 0`, safe-area footer, `scrollIntoView` cho field và error group, cùng contract portal/thoát clipping cho popup.
+
+> R-07 Reviewer note: Test/quality design hiện bao phủ trigger/focus, FormData, pending/duplicate-submit, lỗi và retry, Escape, responsive, preview và edit-mode; đồng thời ghi rõ quality-gate `pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build`.
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Đối chiếu traceability bằng Node | PASS: 18/18 upstream ID, 18/18 coverage; không trùng, không thiếu target file, không thiếu target cho `OK` | Cấu trúc traceability nhất quán; `AC1.4.5` hiện trỏ tới `functional-spec.md`, nơi đã có thiết kế test/quality gate. |
+| Đối chiếu prototype với enum mapping | PASS: đúng 8 `data-value` gồm `PURPLE_STORM`, `ROYAL_BLUE`, `MIDNIGHT_NAVY`, `EMERALD_GREEN`, `DEEP_TEAL`, `CRIMSON_RED`, `DARK_ORANGE`, `CHARCOAL`; không có duplicate hoặc giá trị ngoài enum | R-04 đã được sửa. |
+| linter/type-check sensors | Không chạy: các artifact được review không chứa implementation TypeScript/JavaScript cần sensor phân tích | Đây là review thiết kế UI, không phải code; việc không chạy hai sensor này không ảnh hưởng các finding còn lại. |
+
+### Summary
+
+Thiết kế đã có thể triển khai phần lớn; còn hai điểm Major cần chốt rõ trước coding: ngăn race/submit trùng qua close/reopen và hợp nhất duy nhất một quy tắc tính initials cho preview.

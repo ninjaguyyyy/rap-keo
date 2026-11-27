@@ -1,33 +1,41 @@
-# Technology Stack
+# Công nghệ sử dụng
 
-## Languages & Runtime
-- TypeScript 5, React 19.2.4, Node.js via Next.js server runtime.
-- CSS/Tailwind v4; SQL migration files; YAML workflow/config.
+## Runtime và ngôn ngữ
 
-## Application Framework
-- Next.js 16.2.9 App Router, Server Components, Server Actions and Route Handlers.
-- Edge middleware for route authorization; Node runtime for DB, cron and ingest handlers.
-
-## UI
-- `@base-ui/react` 1.6.0 Select/Dialog/Popover/Tabs primitives.
-- shadcn-style wrappers in `src/components/ui`.
-- Tailwind CSS 4, Lucide, Sora and Plus Jakarta Sans.
+- TypeScript 5, React 19.2.4, React DOM 19.2.4.
+- Next.js 16.2.9, App Router, Server Components, Server Actions, Route Handlers.
+- Node.js được CI khai báo là 22; local package manager chính trong workspace là pnpm (workflow pin 12.21.0).
 
 ## Data
-- PostgreSQL, PostGIS 16-3.4 in local Docker Compose.
-- Prisma 7.8.0 with `@prisma/adapter-pg`; generated client excluded from scans/lint.
-- Prisma `Unsupported` geography and raw SQL for geo/time-slot query behavior.
 
-## Auth & Validation
-- NextAuth/Auth.js 5 beta, Google OAuth and phone/password Credentials.
-- bcrypt password/OTP hashes; Zod 4.4.3 for server input validation.
+- PostgreSQL + PostGIS 16/3.4.
+- Prisma 7.8.0 client/CLI và `@prisma/adapter-pg`.
+- Supabase JS 2.110.7 và Supabase Storage cho assets.
 
-## External Services
-- Supabase Storage for team/tournament media.
-- Resend for password reset email.
-- Google Gemini via `@google/genai` for match text parsing.
-- Web Push via `web-push` and browser service worker.
+## Auth và integrations
 
-## Tooling
-- pnpm; ESLint 9/Next config; TypeScript `noEmit`; Prisma migrations/seed scripts.
-- GitHub Actions only for database keep-alive; no test/build CI presently.
+- NextAuth/Auth.js 5 beta, Prisma adapter, Google OAuth, bcryptjs.
+- Resend, Google GenAI 2.10.0, web-push, Facebook ingest.
+
+## UI
+
+- Tailwind CSS 4, shadcn/Base Nova, Base UI, Radix Slider, Lucide.
+- `DESIGN.md` và semantic tokens `src/app/globals.css` là source of truth runtime.
+- React Hook Form + Zod resolver.
+
+## Quality tooling
+
+- ESLint 9 + Next core-web-vitals/TypeScript.
+- TypeScript `noEmit` typecheck.
+- Vitest 5.1.1, Testing Library, jsdom và V8 coverage.
+- GitHub Actions cho field feature quality/integration/build candidate; một workflow cron Supabase keep-alive.
+
+## Packaging và local services
+
+- `package.json` scripts pnpm/npm, `pnpm-workspace.yaml`, dual lockfiles npm/pnpm hiện diện.
+- Docker Compose chạy PostGIS local.
+- PWA manifest/service worker và image assets trong `public/`.
+
+## Prototype-only stack
+
+Các HTML dưới `docs/` dùng CDN Tailwind, Google Fonts, inline CSS/JavaScript và một số SVG/data URI. Không dependency nào trong `package.json` hoặc Next.js build import stack đó từ các prototype.

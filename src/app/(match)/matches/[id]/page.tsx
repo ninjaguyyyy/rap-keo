@@ -16,6 +16,7 @@ import {
   getUserVote,
 } from "@/features/matches/mvp-vote";
 import { fieldTypeLabels, skillTierLabels } from "@/features/matches/labels";
+import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
 
 const dayLabelFormatter = new Intl.DateTimeFormat("vi-VN", {
   weekday: "long",
@@ -66,7 +67,7 @@ export default async function MatchDetailPage({
   // giống trước khi bỏ mock data. Private/team match giữ tabs quản lý.
   if (!match.isPrivate) {
     const dayLabel = formatLegacyDayLabel(match.playTimes);
-    const areaLabel = match.field?.name ?? match.area ?? "Chưa rõ khu vực";
+    const areaLabel = resolveMatchVenueLabel(match, "Chưa rõ khu vực");
     const firstSkillTier = match.skillTiers[0];
     const skillLabel = firstSkillTier ? skillTierLabels[firstSkillTier] : "Mọi trình độ";
     const kickoffTime = new Intl.DateTimeFormat("vi-VN", {

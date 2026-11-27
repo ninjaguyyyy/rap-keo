@@ -12,6 +12,7 @@ import {
   formatPlayTimes,
 } from "@/features/matches/labels";
 import type { TeamMatchItem, TeamRecentMatch } from "../queries";
+import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
 import { TeamAvatar } from "./team-avatar";
 
 // Giải màu badge kết quả (W/D/L) theo token DESIGN.md: thắng brand, hòa vàng, thua ink-muted.
@@ -34,7 +35,7 @@ function opponentName(match: TeamMatchItem | TeamRecentMatch): string {
 
 // Sân: ưu tiên field.name, fallback area text, cuối cùng "Chưa có sân".
 function venueName(match: TeamMatchItem | TeamRecentMatch): string {
-  return match.field?.name ?? match.area ?? "Chưa có sân";
+  return resolveMatchVenueLabel(match);
 }
 
 // ---- Next match card ----

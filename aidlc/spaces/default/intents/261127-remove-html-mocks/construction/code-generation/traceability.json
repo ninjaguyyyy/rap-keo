@@ -1,0 +1,73 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR3.1",
+    "FR3.2",
+    "NFR1.1",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR3.1"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "src/test/remove-html-mocks.test.ts"
+    }
+  ]
+}

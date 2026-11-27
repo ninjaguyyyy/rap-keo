@@ -2,12 +2,12 @@
 import Link from "next/link";
 import type { MatchListItem } from "../queries";
 import {
-  areaLabels,
   fieldTypeLabels,
   formatPlayTimes,
   matchTypeLabels,
   skillTierLabels,
 } from "../labels";
+import { resolveMatchVenueLabel } from "../venue-label";
 import { Badge } from "@/components/ui/badge";
 
 // Shape match dùng được cho resolveSides (hero + match row). Cả TeamMatchItem,
@@ -64,7 +64,7 @@ export function isLiveStatus(status: MatchListItem["status"]): boolean {
   return status === "MATCHED" || status === "CONFIRMED";
 }
 
-// Icon MapPin inline (thay emoji 📍 cứng), cùng tông solid với mockup football-design.html.
+// Inline MapPin icon with the solid broadcast card tone.
 export function MapPinIcon({ className = "" }: { className?: string }) {
   return (
     <svg
@@ -133,12 +133,7 @@ export function AreaLine({ match }: MatchCardProps) {
   return (
     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
       <MapPinIcon className="shrink-0 text-brand" />
-      <span>
-        {areaLabels[match.area ?? ""] ?? match.field?.name ?? "Chưa có sân"}
-        {match.field?.name ? (
-          <span className="text-ink-subtle"> · {match.field.name}</span>
-        ) : null}
-      </span>
+      <span>{resolveMatchVenueLabel(match)}</span>
     </p>
   );
 }

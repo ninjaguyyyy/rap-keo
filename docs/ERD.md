@@ -49,9 +49,11 @@
 ### Field (Sân)
 - id (uuid, pk)
 - name (string)
-- address (string)
-- location (geography Point)    -- để tìm sân gần
-- field_types (array enum: F5, F7, F11)  -- sân hỗ trợ loại nào
+- normalized_name (string, unique)        -- khóa định danh chuẩn hóa
+- status (enum: PENDING, VERIFIED, HIDDEN; default PENDING)
+- address (string, nullable)              -- bắt buộc với VERIFIED
+- location (geography Point, nullable)    -- bắt buộc với VERIFIED
+- field_types (array enum: F5, F7, F11)   -- sân hỗ trợ loại nào
 - owner_id (fk -> User.id, nullable)      -- chủ sân (nếu có)
 - phone (string, nullable)
 - created_at, updated_at
@@ -73,8 +75,9 @@
 - field_type (enum: F5, F7, F11)
 - skill_tiers (array enum: 7 mức như Team + ANY = mọi trình độ)  -- kèo mở cho nhiều trình độ cùng lúc
 - field_id (fk -> Field.id, nullable)     -- sân cụ thể nếu đã có
-- area (string, nullable)                 -- khu vực mong muốn
-- location (geography Point, nullable)     -- để filter "gần"
+- area (string, nullable)                 -- snapshot tên Field/tương thích dữ liệu cũ
+- location (geography Point, nullable)    -- snapshot vị trí Field để filter "gần"
+- field_at_creation_status (FieldStatus, nullable) -- snapshot trạng thái Field khi tạo Match
 - play_times (array timestamp)            -- thời gian đá (1 kèo có thể nhiều giờ trong ngày)
 - needed_players (int, nullable)          -- số cầu còn thiếu (chỉ cho NEED_PLAYERS)
 - note (text, nullable)

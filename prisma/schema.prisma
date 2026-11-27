@@ -9,11 +9,11 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
   // Connection URLs (DATABASE_URL runtime, DIRECT_URL migrate) cấu hình trong
   // prisma.config.ts (Prisma 7: datasource không còn hỗ trợ url/directUrl trực tiếp).
   // App dùng `postgis` (geography + ST_DWithin/ST_Distance).
-  extensions = [postgis, postgis_topology, postgis_tiger_geocoder, fuzzystrmatch]
+  extensions = [postgis, postgis_topology, postgis_tiger_geocoder, fuzzystrmatch, unaccent]
 }
 
 // ---------- Enums ----------
@@ -45,6 +45,12 @@ enum FieldType {
   F5
   F7
   F11
+}
+
+enum FieldStatus {
+  PENDING
+  VERIFIED
+  HIDDEN
 }
 
 enum TeamRole {
@@ -134,38 +140,38 @@ enum TournamentParticipantStatus {
 // ---------- Models ----------
 
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
+  id           String   @id @default(uuid()) @db.Uuid
   // Đăng nhập đa phương thức: user có thể có phone, email hoặc cả hai.
-  phone     String?  @unique
-  email     String?  @unique
+  phone        String?  @unique
+  email        String?  @unique
   // Hash (bcrypt) cho user đăng nhập thủ công bằng SĐT + mật khẩu.
   // Nullable: user đăng nhập bằng Google không có mật khẩu.
-  passwordHash String? @map("password_hash")
+  passwordHash String?  @map("password_hash")
   // name nullable: cho user nhập sau khi đăng nhập lần đầu (onboarding).
-  name      String?
-  hometown  String?
-  avatarUrl String?  @map("avatar_url")
+  name         String?
+  hometown     String?
+  avatarUrl    String?  @map("avatar_url")
   // Vai trò: USER mặc định; ADMIN có quyền parse text tạo kèo + quản trị.
-  role      UserRole @default(USER) @map("role")
+  role         UserRole @default(USER) @map("role")
   // Guest = thành viên thêm bằng tên (không có tài khoản / không đăng nhập được).
   // name-only, phone/email/passwordHash null. Sau này đăng ký SĐT -> upgrade thành
   // user thật, giữ nguyên membership + stats.
-  isGuest   Boolean  @default(false) @map("is_guest")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  isGuest      Boolean  @default(false) @map("is_guest")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   // NextAuth OAuth: mỗi user có thể có nhiều Account (Google, ...).
-  accounts        Account[]
+  accounts Account[]
 
-  ownedTeams      Team[]         @relation("TeamOwner")
-  teamMemberships TeamMember[]
-  ownedFields     Field[]
-  createdMatches  Match[]
-  matchRequests   MatchRequest[]
-  notifications   Notification[]
-  webPushSubscriptions WebPushSubscription[]
+  ownedTeams             Team[]                @relation("TeamOwner")
+  teamMemberships        TeamMember[]
+  ownedFields            Field[]
+  createdMatches         Match[]
+  matchRequests          MatchRequest[]
+  notifications          Notification[]
+  webPushSubscriptions   WebPushSubscription[]
   // Vua phá lưới / kiến tạo: mỗi user có nhiều dòng PlayerStat (1 trận / 1 đội).
-  playerStats     PlayerStat[]
+  playerStats            PlayerStat[]
   // MVP vote theo trận: session user tạo + vote user gửi/được nhận.
   createdMvpVoteSessions MatchMvpVoteSession[] @relation("MvpVoteSessionCreator")
   wonMvpVoteSessions     MatchMvpVoteSession[] @relation("MvpVoteSessionWinner")
@@ -174,9 +180,9 @@ model User {
   receivedMvpVotes       MatchMvpVote[]        @relation("MvpVoteCandidate")
   matchSquadMembers      MatchSquadMember[]
   // Giải đấu user làm organizer (tạo giải).
-  organizedTournaments Tournament[] @relation("TournamentOrganizer")
+  organizedTournaments   Tournament[]          @relation("TournamentOrganizer")
   // Cầu thủ của participant giải gắn với user (chọn từ TeamMember hoặc tự thêm).
-  tournamentPlayers     TournamentPlayer[]
+  tournamentPlayers      TournamentPlayer[]
 
   @@map("users")
 }
@@ -204,30 +210,30 @@ model Account {
 }
 
 model Team {
-  id        String    @id @default(uuid()) @db.Uuid
-  name      String
-  ownerId   String    @map("owner_id") @db.Uuid
-  skillTier SkillTier @map("skill_tier")
+  id           String                                 @id @default(uuid()) @db.Uuid
+  name         String
+  ownerId      String                                 @map("owner_id") @db.Uuid
+  skillTier    SkillTier                              @map("skill_tier")
   // Màu chủ đạo của đội (chọn từ danh sách preset để giữ contrast chữ trắng).
-  primaryColor String  @default("PURPLE_STORM") @map("primary_color")
-  homeArea  String?   @map("home_area")
+  primaryColor String                                 @default("PURPLE_STORM") @map("primary_color")
+  homeArea     String?                                @map("home_area")
   // geography(Point, 4326) — gán/đọc qua raw SQL
-  location  Unsupported("geography(Point, 4326)")?
-  logoUrl   String?   @map("logo_url")
+  location     Unsupported("geography(Point, 4326)")?
+  logoUrl      String?                                @map("logo_url")
   // Ảnh bìa đội (URL public từ Supabase Storage bucket team-assets). Nullable: mặc định.
-  coverUrl  String?   @map("cover_url")
+  coverUrl     String?                                @map("cover_url")
   // Link mạng xã hội của đội (tuỳ chọn).
-  facebookUrl String? @map("facebook_url")
-  tiktokUrl   String? @map("tiktok_url")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  facebookUrl  String?                                @map("facebook_url")
+  tiktokUrl    String?                                @map("tiktok_url")
+  createdAt    DateTime                               @default(now()) @map("created_at")
+  updatedAt    DateTime                               @updatedAt @map("updated_at")
 
-  owner            User           @relation("TeamOwner", fields: [ownerId], references: [id])
-  members          TeamMember[]
-  matches          Match[]
-  requestsFromTeam MatchRequest[]
+  owner                  User                    @relation("TeamOwner", fields: [ownerId], references: [id])
+  members                TeamMember[]
+  matches                Match[]
+  requestsFromTeam       MatchRequest[]
   // Bảng PlayerStat của đội (per-match, per-player) -> aggregate leaderboard.
-  playerStats      PlayerStat[]
+  playerStats            PlayerStat[]
   // Giải đấu đội tham gia (qua TournamentParticipant). teamId nullable trên
   // participant (team lẻ không gắn Team) -> không dùng every/some trực tiếp.
   tournamentParticipants TournamentParticipant[]
@@ -253,15 +259,17 @@ model TeamMember {
 }
 
 model Field {
-  id         String                                @id @default(uuid()) @db.Uuid
-  name       String
-  address    String
-  location   Unsupported("geography(Point, 4326)")
-  fieldTypes FieldType[]                           @map("field_types")
-  ownerId    String?                               @map("owner_id") @db.Uuid
-  phone      String?
-  createdAt  DateTime                              @default(now()) @map("created_at")
-  updatedAt  DateTime                              @updatedAt @map("updated_at")
+  id             String                                 @id @default(uuid()) @db.Uuid
+  name           String
+  normalizedName String                                 @unique(map: "fields_normalized_name_key") @map("normalized_name")
+  status         FieldStatus                            @default(PENDING)
+  address        String?
+  location       Unsupported("geography(Point, 4326)")?
+  fieldTypes     FieldType[]                            @map("field_types")
+  ownerId        String?                                @map("owner_id") @db.Uuid
+  phone          String?
+  createdAt      DateTime                               @default(now()) @map("created_at")
+  updatedAt      DateTime                               @updatedAt @map("updated_at")
 
   owner   User?   @relation(fields: [ownerId], references: [id])
   matches Match[]
@@ -270,74 +278,75 @@ model Field {
 }
 
 model Match {
-  id          String                                 @id @default(uuid()) @db.Uuid
-  creatorId   String                                 @map("creator_id") @db.Uuid
-  teamId      String?                                @map("team_id") @db.Uuid
+  id                    String                                 @id @default(uuid()) @db.Uuid
+  creatorId             String                                 @map("creator_id") @db.Uuid
+  teamId                String?                                @map("team_id") @db.Uuid
   // Metadata nguồn import crawler (nullable: kèo tạo trong app).
-  sourcePlatform MatchSourcePlatform?                @map("source_platform")
-  sourceExternalId String?                           @map("source_external_id")
-  sourcePostUrl String?                              @map("source_post_url")
-  sourcePosterName String?                           @map("source_poster_name")
-  sourcePhone String?                                @map("source_phone")
-  sourceTeamName String?                             @map("source_team_name")
-  sourceTeamNameSource SourceTeamNameSource?         @map("source_team_name_source")
-  sourcePostedAt DateTime?                           @map("source_posted_at")
-  sourceScrapedAt DateTime?                          @map("source_scraped_at")
-  matchType   MatchType                              @map("match_type")
-  fieldType   FieldType                              @map("field_type")
+  sourcePlatform        MatchSourcePlatform?                   @map("source_platform")
+  sourceExternalId      String?                                @map("source_external_id")
+  sourcePostUrl         String?                                @map("source_post_url")
+  sourcePosterName      String?                                @map("source_poster_name")
+  sourcePhone           String?                                @map("source_phone")
+  sourceTeamName        String?                                @map("source_team_name")
+  sourceTeamNameSource  SourceTeamNameSource?                  @map("source_team_name_source")
+  sourcePostedAt        DateTime?                              @map("source_posted_at")
+  sourceScrapedAt       DateTime?                              @map("source_scraped_at")
+  matchType             MatchType                              @map("match_type")
+  fieldType             FieldType                              @map("field_type")
   // Mảng trình độ: kèo có thể mở cho nhiều trình độ cùng lúc (vd Khá + Mạnh).
-  skillTiers  MatchSkillTier[]                       @map("skill_tiers")
-  fieldId     String?                                @map("field_id") @db.Uuid
-  area        String?
-  location    Unsupported("geography(Point, 4326)")?
+  skillTiers            MatchSkillTier[]                       @map("skill_tiers")
+  fieldId               String?                                @map("field_id") @db.Uuid
+  area                  String?
+  location              Unsupported("geography(Point, 4326)")?
+  fieldAtCreationStatus FieldStatus?                           @map("field_at_creation_status")
   // Mảng giờ đá: 1 kèo có thể mở nhiều giờ trong ngày (vd 18h30 + 20h30).
-  playTimes   DateTime[]                             @map("play_times")
+  playTimes             DateTime[]                             @map("play_times")
   // Số lượng cầu thủ còn thiếu (chỉ dùng cho matchType NEED_PLAYERS).
-  neededPlayers Int?                                 @map("needed_players")
-  note        String?
-  status      MatchStatus                            @default(OPEN)
+  neededPlayers         Int?                                   @map("needed_players")
+  note                  String?
+  status                MatchStatus                            @default(OPEN)
   // Tỷ số trận (ghi khi trận COMPLETED). home = đội tạo/đại diện kèo (teamId),
   // away = đội khách (resolve từ request ACCEPTED). Nullable: chưa đá / chưa chốt.
-  homeScore   Int?                                   @map("home_score")
-  awayScore   Int?                                   @map("away_score")
+  homeScore             Int?                                   @map("home_score")
+  awayScore             Int?                                   @map("away_score")
   // Trận team tự tạo (matchType FIND_OPPONENT từ team detail): tên đối thủ nhập tay
   // (chưa có team thật). Nullable: chỉ dùng cho trận do team tạo có đối thủ tự do.
-  opponentName String?                               @map("opponent_name")
+  opponentName          String?                                @map("opponent_name")
   // Trận nội bộ (matchType INTERNAL): tên 2 bên tự chia (vd "Đội xanh" vs "Đội đỏ").
   // home = sideA, away = sideB. Nullable: chỉ dùng cho INTERNAL.
-  sideAName   String?                               @map("side_a_name")
-  sideBName   String?                               @map("side_b_name")
+  sideAName             String?                                @map("side_a_name")
+  sideBName             String?                                @map("side_b_name")
   // true = trận do team tự tạo, KHÔNG hiện trên bảng kèo công khai /matches.
   // false (mặc định) = kèo public (flow tạo kèo cũ).
-  isPrivate   Boolean  @default(false)              @map("is_private")
+  isPrivate             Boolean                                @default(false) @map("is_private")
   // Đánh dấu đã seed đội hình mặc định từ TeamMember cho trận kèo.
   // INTERNAL để null (flow chốt sau), tránh tự seed lại sau khi đội trưởng remove hết.
-  squadSeededAt DateTime?                           @map("squad_seeded_at")
-  createdAt   DateTime                               @default(now()) @map("created_at")
-  updatedAt   DateTime                               @updatedAt @map("updated_at")
+  squadSeededAt         DateTime?                              @map("squad_seeded_at")
+  createdAt             DateTime                               @default(now()) @map("created_at")
+  updatedAt             DateTime                               @updatedAt @map("updated_at")
 
-  creator  User           @relation(fields: [creatorId], references: [id])
-  team     Team?          @relation(fields: [teamId], references: [id])
-  field    Field?         @relation(fields: [fieldId], references: [id])
-  requests MatchRequest[]
+  creator        User                 @relation(fields: [creatorId], references: [id])
+  team           Team?                @relation(fields: [teamId], references: [id])
+  field          Field?               @relation(fields: [fieldId], references: [id])
+  requests       MatchRequest[]
   // Bàn thắng / kiến tạo của từng cầu thủ trong trận (ghi khi COMPLETED).
-  playerStats PlayerStat[]
+  playerStats    PlayerStat[]
   // Phiên vote MVP của trận (1 trận tối đa 1 phiên vote).
   mvpVoteSession MatchMvpVoteSession?
   // Đội hình ra sân của trận (snapshot theo trận, owner có thể remove người không đá).
-  squadMembers MatchSquadMember[]
+  squadMembers   MatchSquadMember[]
   // Trận thuộc giải đấu (nullable: trận thường / team match không thuộc giải).
-  tournamentId String?                              @map("tournament_id") @db.Uuid
-  tournament   Tournament?                          @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId   String?              @map("tournament_id") @db.Uuid
+  tournament     Tournament?          @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   // Vòng đấu (chỉ tournament match LEAGUE): 1..N-1 (N chẵn) hoặc 1..N (N lẻ có bye).
   // Nullable: trận thường / team match không thuộc giải. Set lúc sinh fixture.
-  round        Int?
+  round          Int?
 
+  @@unique([sourcePlatform, sourceExternalId])
   @@index([creatorId])
   @@index([teamId])
   @@index([fieldId])
   @@index([tournamentId])
-  @@unique([sourcePlatform, sourceExternalId])
   // lọc kèo OPEN có giờ sắp tới: query lọc trong app (array không dùng B-tree trực tiếp).
   @@map("matches")
 }
@@ -345,11 +354,11 @@ model Match {
 // Đội hình ra sân theo trận: snapshot thành viên đội ở thời điểm seed trận kèo.
 // INTERNAL chưa dùng (flow chốt sau). Unique (matchId, userId) để tránh trùng người.
 model MatchSquadMember {
-  id        String   @id @default(uuid()) @db.Uuid
-  matchId   String   @map("match_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
+  id           String             @id @default(uuid()) @db.Uuid
+  matchId      String             @map("match_id") @db.Uuid
+  userId       String             @map("user_id") @db.Uuid
   internalSide InternalSquadSide? @map("internal_side")
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
 
   match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -422,20 +431,20 @@ model WebPushSubscription {
 // thật. participantId: chỉ tournament stat (nullable cho match thường).
 // Cascade theo match (xóa trận -> xóa stat); user/team/participant/player xóa -> cascade.
 model PlayerStat {
-  id           String  @id @default(uuid()) @db.Uuid
-  matchId      String  @map("match_id") @db.Uuid
-  teamId       String? @map("team_id") @db.Uuid
-  userId       String? @map("user_id") @db.Uuid
+  id                  String  @id @default(uuid()) @db.Uuid
+  matchId             String  @map("match_id") @db.Uuid
+  teamId              String? @map("team_id") @db.Uuid
+  userId              String? @map("user_id") @db.Uuid
   // Link tới TournamentPlayer (cầu thủ ngoài giải, userId null). Nullable: stat cho
   // user hệ thống thì null. XOR với userId (refine ở action, không enforce DB).
   participantPlayerId String? @map("participant_player_id") @db.Uuid
   // Participant mà player thuộc (chỉ tournament stat). Nullable cho match thường.
   // Dùng cho leaderboard hydrate participantDisplayName + filter theo giải.
   participantId       String? @map("participant_id") @db.Uuid
-  displayName  String  @map("display_name")
-  goals        Int     @default(0)
-  assists      Int     @default(0)
-  saves        Int     @default(0)
+  displayName         String  @map("display_name")
+  goals               Int     @default(0)
+  assists             Int     @default(0)
+  saves               Int     @default(0)
 
   match             Match             @relation(fields: [matchId], references: [id], onDelete: Cascade)
   team              Team?             @relation(fields: [teamId], references: [id], onDelete: Cascade)
@@ -463,9 +472,9 @@ model MatchMvpVoteSession {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  match         Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  createdByUser User   @relation("MvpVoteSessionCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
-  winnerUser    User?  @relation("MvpVoteSessionWinner", fields: [winnerUserId], references: [id], onDelete: SetNull)
+  match         Match                @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  createdByUser User                 @relation("MvpVoteSessionCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  winnerUser    User?                @relation("MvpVoteSessionWinner", fields: [winnerUserId], references: [id], onDelete: SetNull)
   votes         MatchMvpVote[]
   deviceVotes   MatchMvpDeviceVote[]
 
@@ -497,11 +506,11 @@ model MatchMvpVote {
 // Khóa vote theo thiết bị cho mỗi session MVP.
 // Mỗi thiết bị (hash từ cookie định danh thiết bị) chỉ được ghi 1 phiếu/session.
 model MatchMvpDeviceVote {
-  id         String   @id @default(uuid()) @db.Uuid
-  sessionId  String   @map("session_id") @db.Uuid
-  deviceHash String   @map("device_hash")
-  voterUserId String  @map("voter_user_id") @db.Uuid
-  createdAt  DateTime @default(now()) @map("created_at")
+  id          String   @id @default(uuid()) @db.Uuid
+  sessionId   String   @map("session_id") @db.Uuid
+  deviceHash  String   @map("device_hash")
+  voterUserId String   @map("voter_user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
 
   session   MatchMvpVoteSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   voterUser User                @relation("MvpDeviceVoteVoter", fields: [voterUserId], references: [id], onDelete: Cascade)
@@ -516,27 +525,27 @@ model MatchMvpDeviceVote {
 // Trận của giải lưu trong bảng Match (tournamentId != null, matchType INTERNAL,
 // isPrivate true). MVP: format LEAGUE (đãi vòng tròn 1 lượt).
 model Tournament {
-  id           String           @id @default(uuid()) @db.Uuid
-  name         String
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String
   // Slug cho URL /tournaments/[slug]. Sinh từ name (slugify bỏ dấu tiếng Việt),
   // auto suffix -2, -3... khi trùng. Unique trong toàn bộ table.
-  slug         String           @unique
-  description  String?
-  bannerUrl    String?          @map("banner_url")
-  fieldType    FieldType        @map("field_type")
-  format       TournamentFormat
+  slug        String           @unique
+  description String?
+  bannerUrl   String?          @map("banner_url")
+  fieldType   FieldType        @map("field_type")
+  format      TournamentFormat
   // Trình độ mong muốn (tùy chọn, chỉ hiển thị — không enforce khi add participant).
-  skillTier    SkillTier?       @map("skill_tier")
-  area         String?
-  organizerId  String           @map("organizer_id") @db.Uuid
-  status       TournamentStatus @default(DRAFT)
+  skillTier   SkillTier?       @map("skill_tier")
+  area        String?
+  organizerId String           @map("organizer_id") @db.Uuid
+  status      TournamentStatus @default(DRAFT)
   // startedAt: khi organizer "Bắt đầu giải" -> sinh fixture + lock participants.
-  startedAt    DateTime?        @map("started_at")
-  completedAt  DateTime?        @map("completed_at")
-  createdAt    DateTime         @default(now()) @map("created_at")
-  updatedAt    DateTime         @updatedAt        @map("updated_at")
+  startedAt   DateTime?        @map("started_at")
+  completedAt DateTime?        @map("completed_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  organizer    User                     @relation("TournamentOrganizer", fields: [organizerId], references: [id])
+  organizer    User                    @relation("TournamentOrganizer", fields: [organizerId], references: [id])
   participants TournamentParticipant[]
   matches      Match[]
 
@@ -556,8 +565,8 @@ model TournamentParticipant {
   status       TournamentParticipantStatus @default(ACCEPTED)
   joinedAt     DateTime                    @default(now()) @map("joined_at")
 
-  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  team       Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  tournament Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  team       Team?              @relation(fields: [teamId], references: [id], onDelete: SetNull)
   players    TournamentPlayer[]
 
   @@unique([tournamentId, displayName])
@@ -582,7 +591,7 @@ model TournamentPlayer {
   createdAt     DateTime @default(now()) @map("created_at")
 
   participant TournamentParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
-  user        User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user        User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
   // Back-ref PlayerStat khi player này ghi bàn trong trận của giải.
   playerStats PlayerStat[]
 
@@ -597,13 +606,13 @@ model TournamentPlayer {
 // expiresAt: hết hạn sau 15 phút. usedAt: mark sau khi verify thành công (ngăn replay).
 // Cleanup: không cần cron — query filter expiresAt > now; row cũ tự bỏ qua (MVP).
 model PasswordResetOtp {
-  id         String    @id @default(uuid()) @db.Uuid
-  phone      String
+  id        String    @id @default(uuid()) @db.Uuid
+  phone     String
   // Hash OTP bằng bcrypt (10 rounds). Không lưu plaintext.
-  otpHash    String    @map("otp_hash")
-  expiresAt  DateTime  @map("expires_at")
-  usedAt     DateTime? @map("used_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
+  otpHash   String    @map("otp_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
 
   @@index([phone, expiresAt])
   @@map("password_reset_otps")

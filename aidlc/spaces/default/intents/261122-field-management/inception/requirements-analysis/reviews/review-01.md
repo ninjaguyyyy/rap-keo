@@ -1,0 +1,22 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-11-22T07:45:00Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Critical | aidlc/spaces/default/intents/261122-field-management/inception/requirements-analysis/requirements.md > FR3.4 và Assumptions & Open Questions | Biên “các Field trong Đà Nẵng” không được xác định thành điều kiện kiểm thử được. Field pending mới chỉ bắt buộc có tên, có thể không có address/location, trong khi giả định nói rằng không triển khai geofencing; do đó server không thể xác định bản ghi name-only thuộc hay không thuộc Đà Nẵng hoặc loại Field ngoài thành phố khỏi autocomplete. | Chốt một quy tắc phạm vi địa lý thực thi được cho cả Field cũ, pending name-only và verified; ghi rõ nguồn phân loại, hành vi khi chưa xác định được thành phố, và acceptance criteria cho bản ghi trong/ngoài Đà Nẵng hoặc đưa giới hạn địa lý ra khỏi release. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261122-field-management/inception/requirements-analysis/requirements.md > FR2.1–FR2.2 và FR6.1 | Contract được gọi là discriminated union nhưng artifact chỉ quy định hai field tùy chọn và trường hợp không có field; không nêu discriminator, literal của từng nhánh hoặc shape payload của nhánh none. Hai implementation khác nhau đều có thể dùng `{existingFieldId}`, `{newFieldName}` hoặc `{venue: {kind...}}` và cùng khẳng định thỏa FR2.1. | Định nghĩa chính xác ba nhánh được phép, gồm discriminator/literal, field hợp lệ và field bị từ chối của mỗi nhánh; bổ sung ví dụ payload hợp lệ và invalid cho existing, new và none. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261122-field-management/inception/requirements-analysis/requirements.md > FR3.2–FR3.5 và FR6.4 | Duplicate prevention chưa xác định hành vi khi hai request đồng thời tạo cùng normalized name, hoặc tên đã xuất hiện sau khi client autocomplete. Tiêu chí chỉ kiểm tra một double click tạo trùng, trong khi không yêu cầu ràng buộc duy nhất/tương đương ở persistence hay quy định dùng record đang có hay trả lỗi mà không tạo Match. | Chốt invariant duy nhất của normalized name và kết quả cho race/stale suggestion, gồm rollback/attach/retry behavior; thêm acceptance criteria cho hai request đồng thời và request tạo tên vừa được người khác tạo. | New |
+| R-04 | Major | aidlc/spaces/default/intents/261122-field-management/inception/requirements-analysis/requirements.md > FR1.4, FR4.3–FR4.5 và FR6.1 | “Địa chỉ hợp lệ”, “tọa độ hợp lệ” và vùng dữ liệu của `verification source` chưa có tiêu chí pass/fail. Artifact cũng không nêu các transition hợp lệ giữa `PENDING`, `VERIFIED`, `HIDDEN`, hoặc hành vi khi hai Admin submit verify/hide/update trên cùng một phiên bản record. | Định nghĩa validation/range/format của address, latitude-longitude, field types và verification source; lập ma trận transition theo status và quy tắc conflict/stale update cho Admin. | New |
+| R-05 | Major | aidlc/spaces/default/intents/261122-field-management/inception/requirements-analysis/requirements.md > FR7.1–FR7.4 | Metric chưa khóa denominator dù upstream định nghĩa là Match có thông tin sân theo tháng. Không rõ Match legacy chỉ có `area`, Match không có sân, Match private/internal/imported, Match `HIDDEN` Field và Match bị hủy có nằm trong mẫu số hay không; FR7.4 chỉ yêu cầu “đủ dữ liệu” mà không cho phép QA tính một kết quả duy nhất. | Định nghĩa denominator và cửa sổ cohort theo `createdAt`/timezone, liệt kê các loại Match được gồm/loại, quy định cách xử lý legacy area và status hiện tại sau khi tạo; thêm ví dụ numerator/denominator cho cùng một cohort. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261122-field-management/inception/requirements-analysis/requirements.md > NFR1 | Ngưỡng 500 ms p95 chưa gắn với kích thước/độ phân tán của representative dataset hoặc giới hạn result set, nên hai lần chạy “representative” có thể dùng tải khác nhau. | Đặt kích thước tối thiểu của dataset, phân phối query và maximum result rows/page; giữ tiêu chí p95 500 ms cho chính môi trường và workload đó. | New |
+
+### Summary
+
+Artifact có nền tảng ổn định về 49-ID traceability, transaction, authorization và accessibility, nhưng chưa đủ để engineering và QA triển khai một hành vi duy nhất cho địa lý, venue payload, duplicate race, Admin validation/transition và metric. Các khoảng trống trên cần được cân nhắc tại gate trước khi coi requirements sẵn sàng cho thiết kế và code generation.

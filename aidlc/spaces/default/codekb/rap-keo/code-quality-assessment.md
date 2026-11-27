@@ -1,31 +1,35 @@
-# Code Quality Assessment
+# Đánh giá chất lượng mã
 
-## Overall
-**Fair**: source có feature boundaries rõ, server validation và transaction tốt, nhưng automation/testing và một số abstraction chưa đủ.
+## Đánh giá nhanh
 
-## Quality Indicators
-- **Naming clarity: good** — file/domain names and action names mostly explicit.
-- **Function size: fair** — một số action files/components dài và chứa nhiều use cases; UI/page flow phức tạp nhưng còn readable.
-- **Error handling: fair** — action trả lỗi tiếng Việt và route status rõ; có logging, nhưng cách catch/typed error chưa thống nhất.
-- **Duplication: fair** — field-error mapping và option-to-label mapping lặp ở nhiều feature.
-- **Dead code/guards: fair** — generated code loại khỏi scan/lint; TODO còn ở `hasField`, team deletion constraint và một số stale comments.
-- **Testing: poor** — không có test file, test framework, coverage config hoặc test CI.
+- **Naming clarity — fair**: feature/module tên rõ, nhưng nhiều `Mock*`/type đã được dùng cho production data; một số comment thuật ngữ cũ gây nhầm.
+- **Function size — fair/poor theo hotspot**: nhiều action/component production có 500–1200 dòng, liên quan tournament/match squad/UI tab; khối nhỏ hơn dùng helper/schema tách hợp lý.
+- **Error handling — fair**: boundary thường trả `{error/message}` hoặc catch; push notification best-effort có log. Vẫn có một số catch trả về fallback/no-op trong localStorage hoặc browser integration.
+- **Tests — fair**: 20 test files, tập trung mạnh vào Field lifecycle và một số Team/Match/UI; chưa thấy coverage đồng đều cho Tournament, Auth, Notifications, PWA hoặc toàn bộ app.
+- **Duplication — fair**: field/team-match integration có helper riêng; public mock flow và production data mapping là vùng transition dễ trùng ý nghĩa.
+- **Dead code/tech debt — fair**: HTML prototypes là static review artifacts không có consumer; route/component/mock names cần được tách theo intent.
 
-## Select-Specific Findings
-- Raw values gồm enum/UUID và display labels gồm Việt hóa hoặc object options được nối thủ công trong `SelectValue`.
-- `team-detail-tabs.tsx` không có defect hiện tại về Select vì không render Select; audit phải bắt đầu từ shared component và toàn bộ 14 import call sites.
-- Rich option children như color swatch có thể khiến primitive-derived text không đủ rõ; resolver string label là contract an toàn hơn cho trigger.
+## Test và coverage
 
-## Technical Debt
-- No test safety net for a cross-cutting Select fix.
-- Select display logic duplicated across matches/teams/tournaments.
-- `hasField` collected in UI but not persisted.
-- Team delete does not preflight dependent matches.
-- README is scaffold-era and under-documents current domains.
-- PostGIS geo filtering and complete Field listing remain unfinished despite schema support.
-- In-process SSE bus is process-local; it is not a multi-instance durable pub/sub design.
+Vitest/jsdom/Testing Library; V8 coverage config yêu cầu line 80% cho các path được liệt kê liên quan Fields và Team/Match adapters. Không chạy test/build trong reverse-engineering scan theo yêu cầu; không khẳng định trạng thái green hiện tại.
 
-## Recommended Verification for Follow-up Implementation
-1. Test the shared Select wrapper or helper: selected trigger always shows option label for enum, UUID and rich-content options.
-2. Test form output: raw `value` remains submitted while only `label` is visible.
-3. Run lint, typecheck and focused regression tests after the code change; broad project test/build was intentionally not run in this RE stage.
+## CI/CD và documentation
+
+- `.github/workflows/u1-field.yml` có lint, typecheck, coverage, a11y/privacy, PostGIS integration, migration evidence, build và artifact packaging. Các bước deploy staging/production hiện kết thúc bằng blocker vì chưa chọn provider.
+- `.github/workflows/supabase-keep-alive.yml` gọi endpoint theo schedule bằng GitHub secrets.
+- `DESIGN.md`, `PRD.md`, `ERD.md`, API ingest doc hữu ích; `README.md` vẫn gần nội dung create-next-app.
+
+## Security và reliability observations
+
+- Secrets không được sao chép vào tài liệu này; code đọc credentials từ env.
+- Middleware kiểm tra protected page; actions cần tiếp tục defense-in-depth và đã có một số role/session checks.
+- PostgreSQL raw query chỉ được dùng trong time-slot/PostGIS/search; cần giữ giới hạn input qua enum/schema.
+- PWA/notification external failures đa phần có xử lý best-effort và stale subscription cleanup.
+- Không invent deployment status: workflow hiện chỉ chứng minh candidate build và gate contract, không chứng minh deployed environment.
+
+## Intent-specific risks
+
+- Xóa comment references cùng HTML để không để documentation chết.
+- `docs/team-create-ui-prototype.html` chưa track: thay đổi xóa file chỉ hiện trong working tree và có thể không xuất hiện trong commit nếu không xử lý đúng.
+- `docs/home_bg.jpg` hash-identical với `public/home_bg.jpg`, nhưng chỉ bản `public` phục vụ runtime. Giữ bản public.
+- Cần xác nhận TS mock flow nằm trong hay ngoài scope; xóa nó sẽ tác động `/matches`, public detail, localStorage state, server action notifications và route `/matches/mock/[id]`.

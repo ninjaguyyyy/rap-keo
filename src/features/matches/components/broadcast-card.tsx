@@ -1,8 +1,8 @@
 // Layout broadcast (spotlight header + hex pattern) — dùng cho các loại kèo còn lại.
-// Lấy cảm hứng từ docs/football-design.html.
 import { Card } from "@/components/ui/card";
 import type { MatchListItem } from "../queries";
-import { areaLabels, formatPlayTimes } from "../labels";
+import { formatPlayTimes } from "../labels";
+import { resolveMatchVenueLabel } from "../venue-label";
 import {
   AreaLine,
   CardFooter,
@@ -79,7 +79,7 @@ export function BroadcastCard({ match }: { match: MatchListItem }) {
   const isLive = isLiveStatus(match.status);
   const isNeedPlayers = match.matchType === "NEED_PLAYERS";
   const isInternal = match.matchType === "INTERNAL";
-  const headerLabel = areaLabels[match.area ?? ""] ?? match.field?.name ?? "Chưa có sân";
+  const headerLabel = resolveMatchVenueLabel(match);
 
   // Icon header theo loại kèo.
   const HeaderIcon = isInternal || isNeedPlayers

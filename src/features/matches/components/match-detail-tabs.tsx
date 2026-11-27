@@ -16,6 +16,7 @@ import {
   matchTypeLabels,
 } from "../labels";
 import type { MatchDetail } from "../queries";
+import { resolveMatchVenueLabel } from "../venue-label";
 import type { TeamMemberItem } from "@/features/teams/queries";
 import type { InternalSquadSide } from "@/generated/prisma/enums";
 import { UpdateMatchResultDialog } from "./update-match-result-dialog";
@@ -96,7 +97,7 @@ export function MatchDetailTabs({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const venue = match.field?.name ?? match.area ?? "Chưa có sân";
+  const venue = resolveMatchVenueLabel(match);
   const isCompleted = match.status === "COMPLETED";
   const tabValue = initialTab;
   const currentQuery = useMemo(() => searchParams.toString(), [searchParams]);

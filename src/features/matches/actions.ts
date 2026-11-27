@@ -6,7 +6,6 @@ import { InternalSquadSide } from "@/generated/prisma/enums";
 import { requireUser, requireAdmin } from "@/lib/session";
 import { buildBalancedInternalTeamSides } from "./internal-squad-balance";
 import {
-  createMatchSchema,
   updateMatchNeededPlayersSchema,
   swapInternalSquadSidesSchema,
   updateInternalSquadSideSchema,
@@ -16,89 +15,13 @@ import {
   type UpdateMatchResultState,
 } from "./schemas";
 import { parseMatchFromText, type MatchDraft } from "./ai-parser";
-// Tạo kèo mới. creator = user đăng nhập. MVP: chưa gắn team/field/location
-// (Team CRUD, Field list, Map ở task sau) -> để null, user nhập area text.
+import { createMatchWithField } from "./create-match-field";
+
 export async function createMatch(
-  _prev: CreateMatchState,
+  previousState: CreateMatchState,
   formData: FormData,
 ): Promise<CreateMatchState> {
-  const user = await requireUser();
-
-  // skillTiers từ form: nhiều hidden input name="skillTiers".
-  const skillRaw = formData.getAll("skillTiers").filter(Boolean) as string[];
-  // playTimes từ form: nhiều hidden input name="playTimes" dạng "YYYY-MM-DDTHH:mm"
-  // (đã ghép date + hour ở client). Validate/transform trong schema.
-  const playTimesRaw = formData
-    .getAll("playTimes")
-    .map((v) => String(v).trim())
-    .filter(Boolean);
-  // hasField từ form: hidden input value "on"/"off" (client control).
-  const hasFieldInput = formData.get("hasField") === "on";
-
-  const parsed = createMatchSchema.safeParse({
-    matchType: formData.get("matchType"),
-    fieldType: formData.get("fieldType"),
-    hasField: hasFieldInput,
-    skillTiers: skillRaw,
-    playTimes: playTimesRaw,
-    neededPlayers: (() => {
-      const raw = String(formData.get("neededPlayers") ?? "").trim();
-      if (!raw) return undefined;
-      const value = Number(raw);
-      return Number.isFinite(value) ? value : undefined;
-    })(),
-    area: formData.get("area"),
-    note: formData.get("note"),
-  });
-
-  if (!parsed.success) {
-    const fieldErrors: CreateMatchState["fieldErrors"] = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0];
-      if (typeof key === "string") {
-        const fieldKey = key as keyof NonNullable<
-          CreateMatchState["fieldErrors"]
-        >;
-        if (!fieldErrors[fieldKey]) fieldErrors[fieldKey] = issue.message;
-      }
-    }
-    return { fieldErrors };
-  }
-
-  const { matchType, fieldType, hasField, skillTiers, playTimes, neededPlayers, area, note } =
-    parsed.data;
-
-  try {
-    await db.match.create({
-      data: {
-        creatorId: user.id,
-        // teamId / fieldId / location: null ở MVP (xem note trong schemas.ts).
-        matchType,
-        fieldType,
-        skillTiers,
-        playTimes,
-        neededPlayers:
-          matchType === "NEED_PLAYERS" || matchType === "INTERNAL"
-            ? (neededPlayers ?? null)
-            : null,
-        area,
-        note: note || null,
-        status: "OPEN",
-        // Đánh dấu đã có sân hay chưa (MVP: boolean, chưa gắn fieldId cụ thể).
-        // Khi build field picker: hasField=true -> chọn Field -> gán fieldId.
-        // TODO: lưu hasField vào cột riêng khi thêm migration.
-      },
-    });
-    // hasField chưa có cột DB riêng — log để verify UI; sẽ lưu cột khi migrate.
-    if (hasField) {
-      console.log("[createMatch] hasField=true (chưa lưu cột DB trong MVP này)");
-    }
-    revalidatePath("/matches");
-    return { ok: true };
-  } catch (err) {
-    console.error("createMatch error:", err);
-    return { error: "Không tạo được kèo. Thử lại nhé." };
-  }
+  return createMatchWithField(previousState, formData);
 }
 
 export async function updateMatchNeededPlayers(

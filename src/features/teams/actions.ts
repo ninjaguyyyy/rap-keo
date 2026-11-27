@@ -8,7 +8,6 @@ import {
   updateTeamLogoSchema,
   addMemberSchema,
   updateTeamMemberSchema,
-  createTeamMatchSchema,
   updateTeamSocialLinksSchema,
   type TeamFormState,
   type TeamSocialLinksState,
@@ -16,13 +15,14 @@ import {
   type UpdateTeamMemberState,
   type CreateTeamMatchState,
 } from "./schemas";
-import { MatchType, TeamRole } from "@/generated/prisma/enums";
+import { TeamRole } from "@/generated/prisma/enums";
 import {
   uploadTeamCover,
   deleteTeamCover,
   uploadTeamLogo,
   deleteTeamLogo,
 } from "@/lib/supabase-storage";
+import { createTeamMatchWithField } from "./create-team-match-field";
 
 // Giới hạn upload ảnh đội (cover/logo): loại MIME + dung lượng tối đa (5MB).
 const TEAM_IMAGE_ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -515,109 +515,9 @@ export async function updateTeamMember(
   }
 }
 
-// Map lỗi zod -> fieldErrors cho createTeamMatch (first-wins per field).
-const TEAM_MATCH_FIELDS = [
-  "fieldType",
-  "playTime",
-  "area",
-  "opponentName",
-  "sideAName",
-  "sideBName",
-] as const;
-
-function toTeamMatchFieldErrors(
-  issues: { path: PropertyKey[]; message: string }[],
-): NonNullable<CreateTeamMatchState["fieldErrors"]> {
-  const fieldErrors: NonNullable<CreateTeamMatchState["fieldErrors"]> = {};
-  for (const issue of issues) {
-    const key = issue.path[0];
-    if (
-      typeof key === "string" &&
-      (TEAM_MATCH_FIELDS as readonly string[]).includes(key)
-    ) {
-      const fieldKey = key as keyof NonNullable<CreateTeamMatchState["fieldErrors"]>;
-      if (!fieldErrors[fieldKey]) fieldErrors[fieldKey] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
-
-// Tạo trận cho team (từ team detail). 2 loại:
-// - kind "opponent": đá kèo — matchType FIND_OPPONENT, opponentName = tên đối thủ.
-// - kind "internal": đá nội bộ — matchType INTERNAL, sideAName/sideBName = 2 bên.
-// Trận tạo với status OPEN (chưa tỷ số), isPrivate=true (không lên /matches).
-// Chỉ chủ đội được tạo. skillTiers: mảng rỗng (trận private không lọc trình độ).
 export async function createTeamMatch(
-  _prev: CreateTeamMatchState,
+  previousState: CreateTeamMatchState,
   formData: FormData,
 ): Promise<CreateTeamMatchState> {
-  const user = await requireUser();
-
-  const parsed = createTeamMatchSchema.safeParse({
-    teamId: formData.get("teamId"),
-    kind: formData.get("kind"),
-    fieldType: formData.get("fieldType"),
-    playTime: formData.get("playTime"),
-    area: formData.get("area"),
-    opponentName: formData.get("opponentName"),
-    sideAName: formData.get("sideAName"),
-    sideBName: formData.get("sideBName"),
-  });
-  if (!parsed.success) {
-    return { fieldErrors: toTeamMatchFieldErrors(parsed.error.issues) };
-  }
-
-  const { teamId, kind, fieldType, playTime, area } = parsed.data;
-  const owned = await getOwnedTeam(teamId, user.id);
-  if ("error" in owned) return { error: owned.error };
-
-  const isInternal = kind === "internal";
-  const matchType = isInternal ? MatchType.INTERNAL : MatchType.FIND_OPPONENT;
-  // internal: home=sideA, away=sideB. opponent: home=team (đội nhà), away=đối thủ.
-  const sideAName = isInternal ? parsed.data.sideAName! : null;
-  const sideBName = isInternal ? parsed.data.sideBName! : null;
-  const opponentName = isInternal ? null : parsed.data.opponentName!;
-
-  try {
-    await db.$transaction(async (tx) => {
-      const match = await tx.match.create({
-        data: {
-          creatorId: user.id,
-          teamId,
-          matchType,
-          fieldType,
-          // Trận private không lọc trình độ (mảng rỗng).
-          skillTiers: [],
-          area: area || null,
-          playTimes: [playTime],
-          status: "OPEN",
-          isPrivate: true,
-          opponentName,
-          sideAName,
-          sideBName,
-          squadSeededAt: new Date(),
-        },
-      });
-
-      const teamMembers = await tx.teamMember.findMany({
-        where: { teamId },
-        select: { userId: true },
-      });
-      if (teamMembers.length === 0) return;
-
-      await tx.matchSquadMember.createMany({
-        data: teamMembers.map((member) => ({
-          matchId: match.id,
-          userId: member.userId,
-          internalSide: null,
-        })),
-        skipDuplicates: true,
-      });
-    });
-    revalidatePath(`/teams/${teamId}`);
-    return { ok: true };
-  } catch (err) {
-    console.error("createTeamMatch error:", err);
-    return { error: "Không tạo được trận. Thử lại nhé." };
-  }
+  return createTeamMatchWithField(previousState, formData);
 }

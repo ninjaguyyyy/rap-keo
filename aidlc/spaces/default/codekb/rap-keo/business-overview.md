@@ -1,29 +1,25 @@
-# Business Overview
+# Tổng quan nghiệp vụ
 
-## Domain
-Ráp Kèo/Phủi League là ứng dụng web mobile-first giúp cộng đồng bóng phủi tìm đối, tìm người, quản lý đội, trận đấu, thành tích và giải đấu.
+## Mục đích sản phẩm
 
-## Purpose
-Thay việc rao kèo thủ công bằng hồ sơ có cấu trúc, bộ lọc, trạng thái ghép kèo và các công cụ quản trị sau trận.
+Ráp Kèo là ứng dụng web dành cho bóng đá phủi, giúp người dùng đăng/tìm kèo, quản lý đội và sân, ghép đối thủ hoặc tuyển người, quản lý thành viên/đội hình/kết quả, bầu MVP và tổ chức giải đấu vòng tròn.
 
-## Primary Users
-- Đội trưởng: quản lý đội, thành viên, trận riêng và gửi/duyệt kèo.
-- Cầu thủ: xem trận, đội, thống kê và vote MVP.
-- Admin: parse/import kèo, duyệt giải và xử lý yêu cầu trạng thái kèo.
-- Crawler nội bộ: gửi bài Facebook đã chuẩn hóa vào hệ thống.
+## Chức năng chính
 
-## Key Capabilities
-- Auth Google hoặc số điện thoại/mật khẩu; quên và đặt lại mật khẩu.
-- CRUD đội, thành viên, màu/logo/cover và mạng xã hội.
-- Tạo/lọc kèo theo loại kèo, loại sân, trình độ và khung giờ.
-- Ghép kèo qua trạng thái `OPEN -> MATCHED -> CONFIRMED -> COMPLETED/CANCELLED/EXPIRED`.
-- Trận riêng theo đội: đối thủ tự do, nội bộ, đội hình A/B, kết quả, bàn/kiến tạo/cứu thua, MVP.
-- Giải League vòng tròn, duyệt giải, fixture, standings và player leaderboard.
-- Notification, Web Push/PWA, SSE cho admin và Supabase keep-alive.
-- Import Facebook idempotent theo nguồn bài ngoài.
+- Xác thực bằng Google hoặc số điện thoại/mật khẩu; đăng ký, quên và đặt lại mật khẩu.
+- Quản lý đội, thành viên, màu/ảnh bìa/logo và liên kết mạng xã hội.
+- Đăng kèo `FIND_OPPONENT`, `NEED_PLAYERS` hoặc `INTERNAL`; lọc theo ngày, loại kèo, loại sân, trình độ và khung giờ.
+- Quản lý request kèo, trạng thái trận, squad, kết quả, thống kê cầu thủ và bầu MVP.
+- Quản lý sân, địa chỉ/vị trí PostGIS và gắn sân vào trận.
+- Tổ chức giải league, duyệt giải, participant/player, sinh fixtures và cập nhật trận.
+- Thông báo in-app qua SSE, web push, email OTP và ingest kèo từ Facebook.
 
-## Current Business Constraint
-PRD là nền tảng MVP, nhưng code hiện đã mở rộng sang tournament, thống kê, MVP vote và Facebook ingest. Chức năng sân/gần vẫn chưa hoàn thành dù PostGIS đã có trong model.
+## Người dùng và bối cảnh
 
-## Intent Context
-Yêu cầu hiện tại là hiển thị `label` sau khi chọn một option trong dropdown, không hiển thị raw `value`. Đây là vấn đề trình bày ở UI Select; `value` vẫn là enum/id dùng cho state và server validation.
+Người dùng công khai có thể xem bảng kèo/giải; người đã đăng nhập quản lý đội và các thao tác mutation; ADMIN có quyền duyệt/nhận các luồng quản trị và ingest/parse. Dữ liệu nghiệp vụ ở PostgreSQL/PostGIS.
+
+## Phát hiện liên quan đến intent
+
+Năm file HTML trong `docs/` là prototype standalone phục vụ duyệt thiết kế, không phải tính năng runtime. Các file được track gồm `football-design.html`, `home-mock.html`, `match-status-fab-mock.html`, `my-matches-mock.html`; `team-create-ui-prototype.html` đang là file chưa track trong working tree. Không có route, import hoặc config ứng dụng tham chiếu chúng. `home-mock.html` dùng `docs/home_bg.jpg`, nhưng ứng dụng dùng bản sao runtime độc lập tại `public/home_bg.jpg`.
+
+Tên “mock” trong `src/features/matches/` không thuộc phụ thuộc của HTML: các component/type đó đang được trang match runtime sử dụng với dữ liệu Prisma thật, ngoài route `/matches/mock/[id]` dùng dữ liệu giả. Phạm vi “xóa HTML” và “xóa mọi logic mock” cần được tách rõ ở bước requirements tiếp theo.

@@ -1,0 +1,15 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-team-create-ui",
+  "version": 1,
+  "writes": [
+    { "path": "src/features/matches/components/area-combobox.tsx" },
+    { "path": "src/features/teams/components/create-team-dialog.tsx" },
+    { "path": "src/features/teams/components/team-form.tsx" },
+    { "path": "src/features/teams/components/team-primary-color-field.tsx" },
+    { "path": "src/features/teams/components/team-preview-card.tsx" },
+    { "path": "src/features/teams/components/create-team-dialog.test.tsx" },
+    { "path": "src/features/teams/components/team-form.test.tsx" },
+    { "path": "vitest.config.mts" }
+  ]
+}

@@ -26,7 +26,8 @@ import type { CreateMatchState } from "../schemas";
 import type { ParseMatchTextState } from "../actions";
 import type { MatchSkillTier } from "@/generated/prisma/enums";
 import type { MatchDraft } from "../ai-parser";
-import { AreaCombobox } from "./area-combobox";
+import type { VenueInput } from "@/features/fields/types";
+import { FieldCombobox } from "@/features/fields/components/field-combobox";
 import { PlaytimePicker } from "./playtime-picker";
 
 // TimeSlot = keyof TIME_SLOT_RANGES (queries.ts) — nhưng queries.ts là server-only,
@@ -104,8 +105,8 @@ export function MatchForm({
   const [hasField, setHasField] = useState<boolean>(false);
   // Loại kèo.
   const [matchType, setMatchType] = useState<string>("FIND_OPPONENT");
-  // Sân (combobox free text — AI parser set được). State giữ label hoặc text tự do.
-  const [area, setArea] = useState<string>("Sân Trung Tâm");
+  const [fieldQuery, setFieldQuery] = useState("");
+  const [venue, setVenue] = useState<VenueInput>({ kind: "none" });
   // fieldType controlled (cho AI parser set) — defaultValue fallback F7.
   const [fieldTypeValue, setFieldTypeValue] = useState<string>("F7");
   // note controlled (cho AI parser set).
@@ -173,9 +174,11 @@ export function MatchForm({
     if (typeof draft.neededPlayers === "number") {
       setNeededPlayersValue(String(draft.neededPlayers));
     }
-    // draft.area có thể là enum key (từ AI: "trung_tam") -> map sang label "Sân Trung Tâm".
-    // Nếu không match key -> dùng nguyên text (free text).
-    if (draft.area) setArea(areaLabels[draft.area] ?? draft.area);
+    // Parsed text pre-fills search only. It never attaches a Field without selection.
+    if (draft.area) {
+      setFieldQuery(areaLabels[draft.area] ?? draft.area);
+      setVenue({ kind: "none" });
+    }
     if (draft.note) setNoteValue(draft.note);
   }, [parseState, lastParsedInput]);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -356,7 +359,10 @@ export function MatchForm({
           </button>
           <button
             type="button"
-            onClick={() => setHasField(false)}
+            onClick={() => {
+              setHasField(false);
+              setVenue({ kind: "none" });
+            }}
             aria-pressed={!hasField}
             className={cn(
               "inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold transition-colors",
@@ -441,21 +447,22 @@ export function MatchForm({
         <input key={pt} type="hidden" name="playTimes" value={pt} />
       ))}
 
-      {/* Sân — combobox: gợi ý 4 sân + cho nhập text tự do. Controlled để
-          AI parser set được (map key->label khi apply draft). */}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="area">Sân</Label>
-        <AreaCombobox
-          value={area}
-          onChange={setArea}
-          required
-        />
-        {state.fieldErrors?.area ? (
-          <p className="text-sm text-destructive">
-            {state.fieldErrors.area}
-          </p>
-        ) : null}
-      </div>
+      {hasField ? (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="match-field-venue">Sân</Label>
+          <FieldCombobox
+            id="match-field-venue"
+            query={fieldQuery}
+            value={venue}
+            onQueryChange={setFieldQuery}
+            onChange={setVenue}
+            error={state.fieldErrors?.venue}
+            required
+          />
+        </div>
+      ) : (
+        <input type="hidden" name="venueKind" value="none" />
+      )}
 
       {/* Ghi chú */}
       <div className="flex flex-col gap-1.5">
@@ -482,7 +489,11 @@ export function MatchForm({
         <p className="text-sm text-destructive">{state.error}</p>
       ) : null}
 
-      <Button type="submit" disabled={pending} className="h-11 w-full text-base">
+      <Button
+        type="submit"
+        disabled={pending || (hasField && venue.kind !== "existing")}
+        className="h-11 w-full text-base"
+      >
         {pending ? "Đang tạo kèo..." : "Đăng kèo"}
       </Button>
     </form>

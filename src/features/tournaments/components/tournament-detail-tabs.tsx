@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MapPinIcon } from "@/features/matches/components/card-shared";
 import { formatPlayTime } from "@/features/matches/labels";
+import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
 import { TeamAvatar } from "@/features/teams/components/team-avatar";
 import {
   fieldTypeLabels,
@@ -679,7 +680,7 @@ function TournamentMatchRow({
 
   // Hiển thị giờ đá (nếu có) dưới row — tournament match MVP 1 giờ đá/trận.
   const playTime = match.playTimes[0];
-  const area = match.area;
+  const venue = resolveMatchVenueLabel(match, "Chưa có khu vực");
 
   return (
     <Card className="gap-0 border border-line/80 bg-linear-to-b from-surface to-surface-muted/50 p-0">
@@ -698,9 +699,7 @@ function TournamentMatchRow({
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs text-ink-subtle">
           <div className="flex items-center gap-1.5">
             <MapPinIcon />
-            <span className="truncate">
-              {area ?? "Chưa có khu vực"}
-            </span>
+            <span className="truncate">{venue}</span>
           </div>
           {playTime ? (
             <span className="pl-5 tabular-nums">

@@ -16,6 +16,10 @@ export function AreaCombobox({
   onChange,
   required,
   name = "area",
+  id,
+  inputRef: externalInputRef,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -23,6 +27,10 @@ export function AreaCombobox({
   // Tên hidden input submit giá trị. Default "area" (match form); team form
   // truyền "homeArea" để khớp field zod createTeamSchema.
   name?: string;
+  id?: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -58,7 +66,9 @@ export function AreaCombobox({
       setOpen(true);
       return;
     }
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && open) {
+      e.preventDefault();
+      e.stopPropagation();
       setOpen(false);
       setActiveIdx(-1);
       return;
@@ -79,8 +89,14 @@ export function AreaCombobox({
   return (
     <div className="relative">
       <input
-        ref={inputRef}
+        ref={(node) => {
+          inputRef.current = node;
+          if (externalInputRef) externalInputRef.current = node;
+        }}
+        id={id}
         type="text"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         // Free text: giữ value nguyên (label hoặc text tự do).
         value={value}
         onChange={(e) => {

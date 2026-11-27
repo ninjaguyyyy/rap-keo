@@ -1,0 +1,129 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-team-create-ui",
+  "upstream_ids": [
+    "NFR1.1.1",
+    "NFR1.2.1",
+    "NFR1.3.1",
+    "NFR2.1.1",
+    "NFR2.1.2",
+    "NFR2.2.1",
+    "NFR3.2.1",
+    "NFR4.1.1",
+    "NFR4.1.2",
+    "NFR4.1.3",
+    "NFR4.1.4",
+    "NFR4.1.5",
+    "NFR4.2.1",
+    "NFR4.3.1",
+    "NFR3.1.1",
+    "NFR3.1.2",
+    "NFR3.2.2",
+    "NFR3.3.1",
+    "NFR4.1.6",
+    "NFR4.3.2"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1.1",
+      "status": "OK",
+      "target": "security-design.md accessibility architecture"
+    },
+    {
+      "id": "NFR1.2.1",
+      "status": "OK",
+      "target": "security-design.md accessibility architecture"
+    },
+    {
+      "id": "NFR1.3.1",
+      "status": "OK",
+      "target": "security-design.md accessibility architecture"
+    },
+    {
+      "id": "NFR2.1.1",
+      "status": "OK",
+      "target": "performance-design.md measurement and local-state budget"
+    },
+    {
+      "id": "NFR2.1.2",
+      "status": "OK",
+      "target": "performance-design.md measurement and local-state budget"
+    },
+    {
+      "id": "NFR2.2.1",
+      "status": "OK",
+      "target": "performance-design.md cold-path resource budget"
+    },
+    {
+      "id": "NFR3.2.1",
+      "status": "OK",
+      "target": "security-design.md or logical-components.md closed enum/token/language design"
+    },
+    {
+      "id": "NFR4.1.1",
+      "status": "OK",
+      "target": "security-design.md trust boundary, async guard, or edit compatibility"
+    },
+    {
+      "id": "NFR4.1.2",
+      "status": "OK",
+      "target": "security-design.md trust boundary, async guard, or edit compatibility"
+    },
+    {
+      "id": "NFR4.1.3",
+      "status": "OK",
+      "target": "security-design.md trust boundary, async guard, or edit compatibility"
+    },
+    {
+      "id": "NFR4.1.4",
+      "status": "OK",
+      "target": "security-design.md trust boundary, async guard, or edit compatibility"
+    },
+    {
+      "id": "NFR4.1.5",
+      "status": "OK",
+      "target": "security-design.md trust boundary, async guard, or edit compatibility"
+    },
+    {
+      "id": "NFR4.2.1",
+      "status": "OK",
+      "target": "logical-components.md walking-skeleton test design"
+    },
+    {
+      "id": "NFR4.3.1",
+      "status": "OK",
+      "target": "logical-components.md U1 coverage and quality gate design"
+    },
+    {
+      "id": "NFR3.1.1",
+      "status": "OK",
+      "target": "security-design.md or logical-components.md closed enum/token/language design"
+    },
+    {
+      "id": "NFR3.1.2",
+      "status": "OK",
+      "target": "security-design.md or logical-components.md closed enum/token/language design"
+    },
+    {
+      "id": "NFR3.2.2",
+      "status": "OK",
+      "target": "security-design.md or logical-components.md closed enum/token/language design"
+    },
+    {
+      "id": "NFR3.3.1",
+      "status": "OK",
+      "target": "security-design.md or logical-components.md closed enum/token/language design"
+    },
+    {
+      "id": "NFR4.1.6",
+      "status": "OK",
+      "target": "security-design.md trust boundary, async guard, or edit compatibility"
+    },
+    {
+      "id": "NFR4.3.2",
+      "status": "OK",
+      "target": "logical-components.md U1 coverage and quality gate design"
+    }
+  ],
+  "reverse": []
+}

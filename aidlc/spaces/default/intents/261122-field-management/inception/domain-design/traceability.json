@@ -1,0 +1,33 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": [
+    "US1.1",
+    "US1.2",
+    "US1.3",
+    "US2.1",
+    "US2.2",
+    "US2.3",
+    "US2.4",
+    "US2.5",
+    "US3.1",
+    "US4.1",
+    "US1.4",
+    "US3.2",
+    "US4.2"
+  ],
+  "coverage": [
+    { "id": "US1.1", "status": "OK", "target": "FieldCatalog, MatchCreation" },
+    { "id": "US1.2", "status": "OK", "target": "FieldCatalog, MatchCreation, Field, Match" },
+    { "id": "US1.3", "status": "OK", "target": "FieldCatalog, MatchCreation" },
+    { "id": "US2.1", "status": "OK", "target": "FieldCatalog, Field" },
+    { "id": "US2.2", "status": "OK", "target": "FieldCatalog, Field" },
+    { "id": "US2.3", "status": "OK", "target": "FieldCatalog, Field" },
+    { "id": "US2.4", "status": "OK", "target": "FieldCatalog, Field" },
+    { "id": "US2.5", "status": "OK", "target": "IdentityAccess, FieldCatalog, Field" },
+    { "id": "US3.1", "status": "OK", "target": "FieldCatalog, MatchCreation, Field, Match" },
+    { "id": "US4.1", "status": "OK", "target": "IdentityAccess, FieldCatalog, MatchCreation, Match" },
+    { "id": "US1.4", "status": "OK", "target": "FieldCatalog, MatchCreation, Field, Match" },
+    { "id": "US3.2", "status": "OK", "target": "MatchCreation, Match" },
+    { "id": "US4.2", "status": "OK", "target": "FieldCatalog, Field" }
+  ]
+}

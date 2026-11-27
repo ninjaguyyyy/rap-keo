@@ -12,7 +12,7 @@
   --color-brand-soft: #f3e8ff;
 
   /*
-   * Spotlight surface — tone broadcast đậm hơn, lấy cảm hứng từ docs/football-design.html.
+   * Spotlight surface — high-contrast broadcast tone.
    * Dùng cho vùng marketing/hero/spotlight card (KHÔNG thay brand chính cho nút/link/heading).
    */
   --color-brand-spotlight: #240028;

@@ -1,39 +1,55 @@
-# Component Inventory
-
-## Select UI Foundation
-- `src/components/ui/select.tsx` — wrapper Base UI Select; owns Root, Value, Trigger, Content, Item, ItemText and scrolling/indicator primitives.
-- Responsibilities: cung cấp interaction, portal positioning, accessibility data slots và trigger rendering.
-- Main dependents: match filters/forms/dialogs, team form/filters/match dialog, tournament forms/dialogs.
+# Danh mục component
 
 ## Authentication
-- Pages/forms: login, register, forgot password, Google button.
-- Services: NextAuth config, Credentials/Google providers, JWT session, Zod auth schemas, password reset email and OTP.
-- Dependencies: PostgreSQL User/Account, Resend, bcrypt, middleware protection.
+
+NextAuth Google/Credentials, JWT middleware, login/register/OTP flows và session helpers trong `src/auth.config.ts`, `src/lib/auth.ts`, `src/features/auth/`, `src/app/api/auth/`.
+
+**Dependencies:** Prisma Account/User, bcrypt, Google OAuth, Resend, NextAuth.
 
 ## Matches
-- Route/UI: match list/detail/mock/MVP vote, filters, cards, form, create dialog, squad, result and status panels.
-- Domain: create/filter/query/match-request actions, player stats, squad balancing, public flow, AI parser, MVP session/vote.
-- Dependencies: Prisma Match/MatchRequest/PlayerStat/MatchSquadMember/MVP models, notifications, Teams, labels.
+
+Public/private match feed, filters, create/edit, request lifecycle, public detail/confirm-report, squad, results, MVP vote và AI/Facebook ingestion trong `src/features/matches/` và `src/app/(main|match)/matches/`.
+
+**Dependencies:** Teams, Fields, Notifications, Auth, Prisma; `MockOpenMatchesList`/`MockMatchFlowActions` là runtime component dù tên mang mock và không phụ thuộc HTML.
 
 ## Teams
-- Route/UI: team list/detail, cards, tabs, member list, edit/create dialogs, match panel, standings.
-- Domain: team/member CRUD, logos/covers/social links, private match creation, leaderboard calculation.
-- Dependencies: Prisma Team/TeamMember/Match, Supabase Storage, match labels, auth.
-- `team-detail-tabs.tsx`: overview/squad/matches/table composition; không sở hữu Select nhưng mở các team flow liên quan.
+
+Team CRUD, members, avatars/covers/social links, standings, player stats và team matches trong `src/features/teams/` và `src/app/(team)/teams/`.
+
+**Dependencies:** Auth, Matches, Fields, Supabase Storage, Prisma.
+
+## Fields
+
+Field search/normalization, lifecycle, PostGIS location, field attach transaction, combobox và migration/evidence tooling trong `src/features/fields/`, `scripts/` và schema/migrations.
+
+**Dependencies:** PostgreSQL/PostGIS, Matches, Teams.
 
 ## Tournaments
-- Route/UI: list/detail/my tournaments, participant/player management, fixtures, match edit, standings and leaderboards.
-- Domain: approval lifecycle, round-robin pair generation, fixture regeneration and tournament result/stats update.
-- Dependencies: Tournament/TournamentParticipant/TournamentPlayer/Match models, Teams and auth.
 
-## Notifications & PWA
-- DB-backed notification list/read state, presenter, admin SSE event bus, service worker and push subscription components.
-- Dependencies: Web Push VAPID, PostgreSQL subscriptions, protected session and browser APIs.
+League lifecycle, participants/players, fixtures, standings/results và organizer approval trong `src/features/tournaments/`, pages và `prisma` tournament models.
 
-## Facebook Ingest
-- Internal route handler, Zod item/request schemas, phone/team-name resolution and idempotent match upsert-like behavior.
-- Dependencies: crawler bearer token, ADMIN creator and Match source metadata.
+**Dependencies:** Auth, Teams, Matches, Prisma.
 
-## Persistence & Infrastructure
-- Prisma PostgreSQL schema, migrations, PostGIS geography, Docker Compose DB, Supabase keep-alive route/workflow and seed scripts.
-- Dependencies: environment configuration and external Postgres/Supabase/Resend/VAPID/Gemini services.
+## Notifications and PWA
+
+In-app notification query/action, SSE bus/stream, service worker, VAPID keys, subscription và web push trong `src/features/notifications/`, `src/features/pwa/`, `public/sw.js` và API routes.
+
+**Dependencies:** Auth, Prisma, web-push, browser APIs.
+
+## API and Integrations
+
+Route handlers, email, Supabase Storage, Google GenAI, Facebook ingest, database/config và keep-alive under `src/app/api/`, `src/lib/`, `src/features/matches/ai-parser.ts` và `facebook-ingest.ts`.
+
+**Dependencies:** provider credentials qua environment variables, Prisma/HTTP/provider SDKs.
+
+## Shared UI and Design System
+
+Layout/shared navigation, shadcn/Base UI controls, Tailwind v4 semantic tokens, PWA controls và icons trong `src/components/`, `src/app/globals.css`, `DESIGN.md`.
+
+**Dependencies:** Tailwind, shadcn, Base UI, Radix, Lucide. Năm HTML dưới `docs/` không phải UI component runtime.
+
+## Data and Migrations
+
+Prisma schema gồm User, Account, Team, TeamMember, Field, Match, MatchSquadMember, MatchRequest, Notification, WebPushSubscription, PlayerStat, MVP vote, Tournament và PasswordResetOtp; migration SQL cung cấp PostGIS/index/evolution.
+
+**Dependencies:** PostgreSQL/PostGIS, Prisma 7.

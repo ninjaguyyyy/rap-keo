@@ -6,5 +6,29 @@
     "scope": "express",
     "status": "complete",
     "request": "179c04ac"
+  },
+  {
+    "uuid": "01a201bf-0bc8-746a-bb48-58efd696ba24",
+    "slug": "field-management",
+    "dirName": "261122-field-management",
+    "scope": "feature",
+    "status": "in-flight",
+    "request": "09105d88"
+  },
+  {
+    "uuid": "01a20909-19da-78e3-9254-a550120ca7ea",
+    "slug": "team-create-ui",
+    "dirName": "261123-team-create-ui",
+    "scope": "feature",
+    "status": "complete",
+    "request": "ae474e8f"
+  },
+  {
+    "uuid": "01a21b9e-1a8a-7ad2-899b-4fd4fe9fd04d",
+    "slug": "remove-html-mocks",
+    "dirName": "261127-remove-html-mocks",
+    "scope": "refactor",
+    "status": "complete",
+    "request": "d24352a3"
   }
 ]
