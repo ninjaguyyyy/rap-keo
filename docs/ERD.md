@@ -84,6 +84,7 @@
 - status (enum: OPEN, MATCHED, CONFIRMED, COMPLETED, CANCELLED, EXPIRED)
 - squad_seeded_at (timestamp, nullable)   -- đánh dấu đã seed đội hình mặc định 1 lần
 - created_at, updated_at
+- *Quyền đọc:* mọi Match tồn tại công khai để đọc chi tiết; không còn cờ riêng tư trên model.
 
 ### MatchRequest (Yêu cầu ghép kèo)
 - id (uuid, pk)
@@ -149,3 +150,9 @@
 
 ## Logic hết hạn
 Job định kỳ chuyển Match `OPEN`/`MATCHED` có toàn bộ `play_times` đã qua sang `EXPIRED`.
+
+## Migration `is_private`
+- Bản cầu nối giữ tương thích roll-out và chỉ backfill `matches.is_private = true` thành `false` trước.
+- Sau khi artifact cầu nối đã được triển khai và mọi instance cũ được drain, contraction mới xóa riêng cột `matches.is_private`.
+- Migration contraction không xóa Match, MatchRequest, MatchSquadMember, MatchMvpVoteSession hoặc quan hệ giải đấu.
+- Rollback trước contraction dùng lại artifact cầu nối/rollback deployment; sau contraction, rollback ứng dụng phải giữ Prisma/schema bridge tương ứng và không tự dựa lại trên cột đã bị drop.

@@ -6,6 +6,8 @@ import { publishNotificationEvent } from "@/features/notifications/sse-bus";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { sendWebPushNotification } from "@/lib/web-push";
+import { ensureMatchSquadSeeded } from "./queries";
+import { createOrRotateMvpVoteSession } from "./mvp-vote";
 
 const GONE_STATUS = 410;
 const NOT_FOUND_STATUS = 404;
@@ -191,4 +193,40 @@ export async function submitPublicMatchFlowAction(
     mode: "NOTIFIED_ADMIN",
     message: "Đã gửi yêu cầu tới Admin để xử lý kèo.",
   };
+}
+
+export async function seedMatchSquad(matchId: string) {
+  try {
+    const user = await requireUser();
+    await ensureMatchSquadSeeded(matchId, user.id);
+    revalidatePath(`/matches/${matchId}`);
+    return { ok: true as const };
+  } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN_OWNER_ONLY") {
+      return { error: "Chỉ chủ đội mới được thiết lập đội hình trận." };
+    }
+    if (error instanceof Error && error.message === "TOURNAMENT_FIXTURE_NO_GENERIC_SQUAD") {
+      return { error: "Đội hình trận giải được quản lý theo dữ liệu giải." };
+    }
+    return { error: "Không thể thiết lập đội hình trận." };
+  }
+}
+
+export async function createMatchMvpSession(matchId: string) {
+  try {
+    const user = await requireUser();
+    await createOrRotateMvpVoteSession(matchId, user.id);
+    revalidatePath(`/matches/${matchId}`);
+    return { ok: true as const };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "FORBIDDEN_MEMBER") {
+        return { error: "Bạn không thuộc đội trong trận này." };
+      }
+      if (error.message === "SESSION_CLOSED") {
+        return { error: "Phiên vote đã đóng." };
+      }
+    }
+    return { error: "Không thể tạo phiên vote MVP." };
+  }
 }

@@ -1,43 +1,46 @@
-# API và bề mặt tích hợp
+# API Documentation
 
 ## HTTP Route Handlers
 
-- `/api/auth/[...nextauth]`: GET/POST qua NextAuth handlers.
-- `/api/auth/login`: POST credentials login.
-- `/api/auth/register`: POST đăng ký.
-- `/api/auth/forgot-password`: POST yêu cầu OTP reset.
-- `/api/auth/reset-password`: POST xác minh OTP và đổi mật khẩu.
-- `/api/internal/ingest/facebook-matches`: POST ingest Facebook match; protected bằng integration contract/secret.
-- `/api/notifications/stream`: GET SSE notification stream.
-- `/api/pwa/public-key`: GET VAPID public key.
-- `/api/pwa/subscribe`: POST đăng ký subscription; DELETE hủy subscription.
-- `/api/pwa/test`: POST gửi thử web push.
-- `/api/cron/supabase-keep-alive`: GET ping có header authorization.
+| Method | Path | Hợp đồng/đầu vào | Auth và kết quả |
+|---|---|---|---|
+| GET, POST | `/api/auth/[...nextauth]` | NextAuth provider/callback handlers | NextAuth JWT session; Google và credential configuration ở `src/lib/auth.ts` |
+| POST | `/api/auth/login` | Credential đăng nhập; validate bằng Zod | Public entry point; lỗi xác thực được ánh xạ sang response HTTP |
+| POST | `/api/auth/register` | Thông tin đăng ký tài khoản; validate bằng Zod | Public entry point; tạo user/credential theo action auth |
+| POST | `/api/auth/forgot-password` | Số điện thoại; rate-limit helper và OTP flow | Không tiết lộ OTP plaintext trong DB; response theo route handler |
+| POST | `/api/auth/reset-password` | Số điện thoại, OTP và mật khẩu mới | Kiểm tra OTP hash, hạn dùng và `usedAt`; response theo route handler |
+| GET | `/api/cron/supabase-keep-alive` | Không có body | Kiểm tra `CRON_SECRET` Authorization hoặc fallback token cấu hình; keep-alive có retry |
+| POST | `/api/internal/ingest/facebook-matches` | JSON `runId`, `source=facebook`, `items[]` tối đa 50; contract chi tiết dưới đây | Bearer `CRAWLER_INGEST_TOKEN`; per-item create/update/reject |
+| GET | `/api/notifications/stream` | SSE stream | Xác định user theo session; stream chỉ gắn với user đã xác thực |
+| GET | `/api/pwa/public-key` | Không có body | Trả VAPID public key; không chứa secret key |
+| POST, DELETE | `/api/pwa/subscribe` | Subscription endpoint/keys theo `src/features/pwa/schemas.ts` | Session user; lưu/xóa subscription theo người dùng |
+| POST | `/api/pwa/test` | Gửi push thử cho người dùng hiện tại | Session guard; lỗi gửi được trả từ route handler |
 
-## Public UI routes
+Middleware matcher loại `/api`; từng route handler tự chịu trách nhiệm xác thực/kiểm tra token, không dựa vào middleware như security boundary.
 
-Home; `/login`, `/register`, `/forgot-password`; `/matches`, `/matches/[id]`, `/matches/[id]/mvp-vote`, `/matches/mock/[id]`; `/tournaments`, `/tournaments/[slug]`.
+## Facebook ingest
 
-## Protected UI routes
+`POST /api/internal/ingest/facebook-matches` được mô tả tại `docs/FACEBOOK_INGEST_API.md`. Header là `Authorization: Bearer <CRAWLER_INGEST_TOKEN>`. Body chứa `source`, `runId` và 1–50 `items`. Mỗi item có `externalId`, `postUrl`, `posterName`, `rawText`, tùy chọn `phone`, timestamps, `normalized` và `confidence`.
 
-Middleware bảo vệ prefix `/teams`, `/fields`, `/notifications`, `/profile`, `/my-tournaments`. Server actions vẫn thực hiện defense-in-depth bằng `requireUser`/`requireAdmin`.
+Validation item: external id tối đa 191 ký tự, URL hợp lệ, poster name tối đa 120, phone 6–32 ký tự, raw text tối đa 10.000; `matchType` thuộc `FIND_OPPONENT | NEED_PLAYERS | INTERNAL`; `fieldType` thuộc `F5 | F7 | F11`; 1–8 skill tiers; 1–10 ISO datetimes có timezone offset; `playersNeeded` 1–30 nếu phù hợp. Server phân giải team name theo `normalized.teamName` → heuristic từ `rawText` → `posterName`; phone từ payload chuẩn hóa rồi mới fallback parse raw text.
 
-## Server Action surfaces
+Idempotency key `(source_platform=FACEBOOK, source_external_id)`: response item là `CREATED_MATCH` hoặc `UPDATED_MATCH`; item sai có `INVALID_ITEM`, deprecated match type, hoặc `CREATE_FAILED`. Lỗi request/config được tài liệu hóa là `401 UNAUTHORIZED`, `400 INVALID_PAYLOAD`, `500 INGEST_AUTH_NOT_CONFIGURED`, `500 ADMIN_USER_NOT_FOUND`. Response tổng có `received`, `created`, `updated`, `rejected`, `results[]`, không làm batch thất bại chỉ vì một item không hợp lệ.
 
-- Matches: create/update/cancel/delete, parse AI, accept/reject request, squad and sides, randomize, result, public confirm/report và MVP vote.
-- Teams: create/update/delete, membership, assets/social links, team match orchestration.
-- Tournaments: lifecycle, approve/reject, participant/player, fixture generation, match updates.
-- Fields: search và resolve/snapshot field location.
-- Notifications: mark read/all-read.
+## Server Actions (API nội bộ)
 
-## Validation và contracts
+Server Actions không phải REST endpoints công khai; các nhóm chính:
 
-Zod schema nằm tại feature boundaries; Prisma enum/model kiểm soát persistence. Không có OpenAPI/GraphQL contract. Internal action return states đa phần là `{ ok?, error?, message? }`; route status/JSON được định nghĩa trực tiếp trong handlers. Auth.js dùng JWT session với `id` và `role`.
+- `src/features/auth/actions.ts`: đăng ký/đăng nhập và luồng xác thực tài khoản.
+- `src/features/fields/actions.ts`: `searchFieldOptions`, validate query rồi trả `FieldOptionDto`; ghi log bucket/kết quả và correlation id.
+- `src/features/teams/actions.ts`: tạo/cập nhật/xóa đội, thành viên, logo/social links và trận của đội.
+- `src/features/matches/actions.ts`: tạo/sửa kèo, parse text, gửi/chấp nhận/từ chối/hủy request, xóa kèo, squad, chia bên nội bộ và cập nhật kết quả.
+- `src/features/matches/mvp-vote-actions.ts`: submit vote và đóng phiên MVP.
+- `src/features/matches/public-match-flow-actions.ts`: `submitPublicMatchFlowAction(matchId, "CONFIRM" | "REPORT")`; xác thực user, admin cập nhật match và user thường gửi notification tới admin; trả state `{ok, mode, message, error}` theo nhánh.
+- `src/features/tournaments/actions.ts`: CRUD, gửi duyệt/duyệt/từ chối, participant/player, fixtures, start/cancel và cập nhật trận.
+- `src/features/notifications/actions.ts`: đánh dấu thông báo đã đọc/đọc tất cả.
 
-## External integrations
+Actions dùng session/admin guards và schemas theo feature; lỗi nghiệp vụ thường được trả trong state `{ok, error, fieldErrors}` hoặc domain error. Client gọi qua React Server Action, không có API versioning/OpenAPI.
 
-Google OAuth, Resend, Google GenAI, Supabase Storage, web-push, PostgreSQL/PostGIS và Facebook ingest. Chi tiết ingest nằm trong `docs/FACEBOOK_INGEST_API.md`.
+## Các luồng ngoài
 
-## Ảnh hưởng intent
-
-Không có API endpoint nào serve hoặc parse các HTML trong `docs/`. `/matches/mock/[id]` là TypeScript route riêng và không tham chiếu bất kỳ HTML mock nào.
+Google OAuth qua NextAuth; Google GenAI cho parser admin; Supabase Storage cho ảnh/logo/banner; Resend cho email; Web Push dùng VAPID; PostgreSQL/PostGIS là store. Cấu hình vận hành nằm trong environment variables, `.env.example`, `prisma.config.ts` và workflows; không công bố giá trị bí mật.

@@ -2,71 +2,110 @@
 
 ### System Overview
 
-Ứng dụng là một Next.js App Router monolith, render server/client component và thực hiện mutation bằng Route Handlers cùng Server Actions. Prisma kết nối PostgreSQL/PostGIS. Supabase lưu ảnh, Resend gửi email, Auth.js quản lý session, Google GenAI hỗ trợ parse kèo, web-push/SSE cung cấp thông báo.
+Một ứng dụng Next.js App Router duy nhất, kết hợp Server Components, client UI và Server Actions; các HTTP integration dùng Route Handlers. Feature modules gọi Prisma Client qua PostgreSQL/PostGIS. Tích hợp ngoài gồm NextAuth/Google, Google GenAI, Supabase Storage, Resend, Web Push và crawler Facebook.
 
 ### Architectural Style
 
-**Modular monolith theo feature**. Bằng chứng: `src/app/` là boundary routing; `src/features/{auth,matches,fields,teams,tournaments,notifications,pwa}/` gom UI, action, schema và query; `src/lib/` chứa integration dùng chung; `prisma/schema.prisma` là data model duy nhất. Đây không phải microservice: cùng deployment, transaction và database surface.
+Monolith theo feature, triển khai web Node/Next.js; không có bằng chứng về microservice boundaries hay deployment hoàn chỉnh. `src/app/` ghép route/layout, `src/features/` chứa nghiệp vụ theo miền, `src/lib/` chứa hạ tầng dùng chung, `prisma/` là schema và migration.
 
 ### Component Relationships
 
 ```mermaid
 flowchart LR
-  Browser[Browser or PWA] --> Next[Next.js App Router]
-  Next --> Pages[Pages and Client Components]
-  Next --> Actions[Server Actions and Route Handlers]
-  Actions --> Auth[Auth and Session]
-  Actions --> Features[Feature Modules]
-  Features --> Prisma[Prisma Client]
-  Prisma --> DB[(PostgreSQL and PostGIS)]
-  Features --> Supabase[Supabase Storage]
-  Features --> Resend[Resend Email]
-  Features --> AI[Google GenAI]
-  Features --> Push[Web Push and SSE]
+  Browser["Trình duyệt"]
+  App["Next.js App Router"]
+  UI["Feature UI"]
+  Actions["Server Actions"]
+  Routes["HTTP Route Handlers"]
+  Queries["Feature queries"]
+  Prisma["Prisma 7"]
+  DB[("PostgreSQL + PostGIS")]
+  Integrations["Google / Supabase / Resend / Web Push / crawler"]
+  Browser --> App
+  App --> UI
+  UI --> Actions
+  App --> Queries
+  Browser --> Routes
+  Routes --> Prisma
+  Actions --> Prisma
+  Queries --> Prisma
+  Prisma --> DB
+  Actions --> Integrations
+  Routes --> Integrations
 ```
 
-*Dạng văn bản:* trình duyệt gọi Next.js; pages/component gọi actions/handlers; module nghiệp vụ kiểm tra session/validation rồi truy cập Prisma hoặc integration ngoài. Database tập trung là hệ thống ghi chính.
+Diễn giải: UI trình duyệt dùng page, Server Action hoặc Route Handler; truy vấn và ghi dữ liệu qua feature layer/Prisma tới PostgreSQL/PostGIS. Tích hợp ngoài chỉ được gọi từ server.
 
 ### Data Flow
 
-- UI form tạo dữ liệu, Server Action parse bằng Zod, kiểm tra `requireUser`/`requireAdmin`, gọi transaction/query Prisma, sau đó `revalidatePath`.
-- Bảng kèo công khai gọi `listMatches`, đọc match/field/team từ DB, chuyển sang row UI rồi render.
-- Field search/attach dùng schema chuẩn hóa, query và transaction; PostGIS xử lý vị trí bằng SQL raw có kiểm soát.
-- Notification được lưu DB, phát qua SSE; push là best-effort và dọn subscription 404/410.
-- Auth.js JWT giữ `sub`/role; route pages bảo vệ bằng middleware, mutation bảo vệ lại trong server boundary.
+Trang App Router lấy session và dữ liệu từ query module rồi render dữ liệu/props; client component gọi Server Action cho thay đổi nghiệp vụ. Route Handlers nhận HTTP tích hợp riêng (auth, cron, ingest, SSE, PWA). Prisma schema mô tả quan hệ, còn raw SQL xử lý geography/PostGIS và một số thao tác khóa/transaction.
+
+Các miền chính: auth/user; Team/TeamMember; Match/MatchRequest/MatchSquadMember; Field; PlayerStat/MVP; Tournament/participants/players; Notification/WebPushSubscription. Trạng thái match và tournament được lưu trong enum. Field và Match có dữ liệu địa lý; Match giữ snapshot khu vực/vị trí để tương thích dữ liệu cũ.
 
 ### Key Design Decisions
 
-- Một repo/monolith giảm overhead integration và cho phép transaction xuyên feature.
-- Prisma + PostGIS dùng raw SQL cho các truy vấn geography mà Prisma không biểu diễn trực tiếp.
-- UI production dùng semantic tokens trong `src/app/globals.css` và `DESIGN.md`; các HTML mock không tham gia graph runtime.
-- Public match view hiện được tái sử dụng cho dữ liệu DB thật nhưng vẫn mang tên `Mock*`, localStorage report state và một route mock riêng; đây là technical naming/transition debt.
-- CI build/deploy workflow hiện tạo candidate và gate, nhưng staging/production vẫn bị chặn ở bước chọn hosting provider; không suy diễn deployment production đã hoạt động.
+- Tổ chức theo feature (`auth`, `fields`, `matches`, `notifications`, `pwa`, `teams`, `tournaments`), không tách service triển khai.
+- Dùng server-side session guard, Zod ở biên form/action/API và Prisma transaction; field search/attachment dùng một số SQL PostGIS trực tiếp.
+- Match public và private có UI/đường truy vấn khác nhau; server-rendered layout/page xác định bề mặt, client tabs/dialogs vận hành tương tác.
+- Field lifecycle `PENDING/VERIFIED/HIDDEN`, trường `normalized_name`, preflight/benchmark/explain/rollback scripts hỗ trợ migration và hiệu năng; các script CI có kiểm tra tương thích.
+- Changelog crawler giữ batch tối đa 50 và xử lý lỗi theo item; cặp source platform/external id là khóa idempotency.
+- Xét phương án microservices: không chọn vì mã và dữ liệu cùng ứng dụng/package, chưa thấy boundary/deployment độc lập. Xét REST cho mọi nghiệp vụ: dùng server actions nội bộ thay vì endpoint REST bổ sung; HTTP route handlers dành cho tích hợp ngoài.
 
 ### Improvement Opportunities
 
-- Xóa bốn HTML đã track và quyết định rõ với prototype chưa track cùng `docs/home_bg.jpg` sau khi HTML không còn consumer.
-- Xóa các comment tham chiếu `docs/football-design.html`, hoặc chuyển rationale vào `DESIGN.md`/source comment không phụ thuộc prototype.
-- Tách khái niệm `mock` khỏi type/component runtime nếu luồng production cần được giữ: dùng tên như `OpenMatchListItem`, `PublicMatchFlowActions` và bỏ route dữ liệu giả khi được requirements xác nhận.
-- Chia các action/component trên 500 dòng theo sub-operation để giảm blast radius.
+- Kiểm tra riêng ranh giới truy cập của fallback `getMatchByIdForVoteLink`: page và layout gọi sau `getMatchById`, trong khi tên hàm và route MVP vote có thể làm người đọc hiểu phạm vi khác nhau. Đây là điểm cần review, không phải kết luận lỗ hổng.
+- Đồng bộ `DESIGN.md` với component: một số UI feature còn literal màu/gradient; xem `match-filters.tsx`, `matches-hero-banner.tsx` và prototype HTML.
+- Bổ sung coverage cho các feature ngoài tập coverage hiện được cấu hình; đánh giá độ phức tạp của `match-squad-panel.tsx` và `mvp-vote-panel.tsx`.
+- Workflow CI có quality/integration/build, nhưng deploy-staging và deploy-production hiện dừng có chủ ý vì chưa chọn hosting provider.
 
 ## Interaction Diagrams
 
+### Từ trang đội tới chi tiết trận
+
 ```mermaid
 sequenceDiagram
-  participant U as User
-  participant UI as Next.js UI
-  participant A as Server Action
-  participant DB as Prisma/PostgreSQL
-  participant N as Notification or Push
-  U->>UI: Submit match/team action
-  UI->>A: FormData and intent
-  A->>A: Zod validate and requireUser/requireAdmin
-  A->>DB: query or transaction
-  DB-->>A: committed result
-  A->>N: optional notification/push
-  A-->>UI: success or structured error
-  A->>UI: revalidatePath
+  actor Viewer as Thành viên
+  participant TeamPage as Team App Router
+  participant TeamQuery as Team queries
+  participant TeamUI as TeamDetailTabs và TeamMatchesPanel
+  participant MatchPage as Match layout và page
+  participant MatchQuery as Match queries
+  participant Store as Prisma và PostgreSQL
+  Viewer->>TeamPage: Mở /teams/id
+  TeamPage->>TeamQuery: Lấy đội, kèo, thành viên, standings
+  TeamQuery->>Store: Đọc theo teamId và viewer
+  Store-->>TeamQuery: Dữ liệu đội và trận
+  TeamQuery-->>TeamPage: DTO cho trang
+  TeamPage-->>TeamUI: Render các tab và thẻ trận
+  Viewer->>TeamUI: Chọn link /matches/id
+  TeamUI->>MatchPage: Điều hướng chi tiết
+  MatchPage->>MatchQuery: getMatchById(id, viewerId)
+  MatchQuery->>Store: Đọc trận và quan hệ
+  Store-->>MatchQuery: Match hoặc không có quyền
+  MatchPage->>MatchQuery: Fallback getMatchByIdForVoteLink khi query đầu không trả kết quả
+  MatchPage-->>Viewer: Public detail hoặc private scoreboard/tabs
 ```
 
-*Dạng văn bản:* người dùng submit, server validate và authorize, transaction ghi database, thông báo được phát nếu áp dụng, rồi UI nhận trạng thái và trang được revalidate.
+Diễn giải: `TeamLayout`/`TeamDetailPage` gọi query đội; trang truyền `upcoming`, `matches`, thành viên và standings sang `TeamDetailTabs`. `TeamMatchesPanel` dẫn tới `/matches/[id]`; `MatchLayout` và `MatchDetailPage` cùng tải match, rồi public render `PublicMatchDetailView`, private render scoreboard và `MatchDetailTabs`. Fallback được nêu đúng theo mã; cần xác minh chính sách quyền riêng tư ở luồng đó.
+
+### Ghi nhận kết quả qua Server Action
+
+```mermaid
+sequenceDiagram
+  actor Manager as Chủ đội hoặc thành viên có quyền
+  participant Dialog as UpdateMatchResultDialog
+  participant Action as updateMatchResult
+  participant Schema as Zod match schemas
+  participant DB as Prisma transaction
+  participant Page as Match detail
+  Manager->>Dialog: Nhập tỷ số và thống kê
+  Dialog->>Action: Submit FormData
+  Action->>Schema: Parse và validate
+  Schema-->>Action: Dữ liệu hợp lệ hoặc field errors
+  Action->>DB: Kiểm tra quyền, ghi trạng thái và PlayerStat
+  DB-->>Action: Kết quả ghi dữ liệu
+  Action-->>Dialog: State thành công hoặc lỗi
+  Dialog->>Page: Revalidate/refresh sau khi lưu
+```
+
+Diễn giải: `UpdateMatchResultDialog` gửi dữ liệu tới `updateMatchResult`; action xác thực, kiểm tra quyền và ghi thay đổi bằng transaction, sau đó UI hiển thị lỗi hoặc làm mới chi tiết.

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ListIcon } from "lucide-react";
 import { ScrollToTopOnMount } from "@/components/layout/scroll-to-top-on-mount";
 import { MockMatchFlowActions } from "@/features/matches/components/mock-match-flow-actions";
+import type { ReactNode } from "react";
 
 type PublicDetailMatchType = "FIND_OPPONENT" | "NEED_PLAYERS" | "INTERNAL";
 
@@ -20,6 +21,7 @@ type PublicMatchDetailViewProps = Readonly<{
   phone: string;
   fbLink: string;
   backHref?: string;
+  children?: ReactNode;
 }>;
 
 export function PublicMatchDetailView({
@@ -36,6 +38,7 @@ export function PublicMatchDetailView({
   phone,
   fbLink,
   backHref = "/matches",
+  children,
 }: PublicMatchDetailViewProps) {
   const isRecruitingMatch = matchType === "NEED_PLAYERS" || matchType === "INTERNAL";
   const hasNeededPlayersCount = typeof neededPlayers === "number" && neededPlayers > 0;
@@ -68,7 +71,7 @@ export function PublicMatchDetailView({
             <TeamBadge name={awayTeam} align="end" />
           </div>
         </section>
-
+        {children ? <main className="px-4 pb-4">{children}</main> : null}
         <section className="space-y-3 p-4">
           <MockMatchFlowActions matchId={matchId} phone={phone} fbLink={fbLink} />
 
@@ -91,6 +94,7 @@ export function PublicMatchDetailView({
 
       <Link
         href={backHref}
+        data-testid="public-match-detail-back-link"
         className="mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-[#ebe5eb] text-xs font-medium text-brand"
       >
         <ListIcon className="size-4" />

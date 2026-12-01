@@ -116,7 +116,6 @@ export async function createTeamMatchWithField(
           fieldAtCreationStatus: fieldSnapshot?.status ?? null,
           playTimes: [playTime],
           status: "OPEN",
-          isPrivate: true,
           opponentName,
           sideAName,
           sideBName,

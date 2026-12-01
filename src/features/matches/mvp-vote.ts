@@ -58,29 +58,21 @@ function resolveVoteSessionExpiry(playTimes: Date[]): Date {
   return new Date(firstKickoff.getTime() + MVP_VOTE_TTL_MS);
 }
 
-async function syncSessionExpiryWithKickoff(session: {
-  id: string;
-  expiresAt: Date;
-  closedAt: Date | null;
-  match: { playTimes: Date[] };
-}): Promise<Date> {
-  if (session.closedAt) return session.expiresAt;
+function getEffectiveVoteSessionExpiry(playTimes: Date[], storedExpiry?: Date): Date {
+  if (playTimes.length > 0) return resolveVoteSessionExpiry(playTimes);
+  return storedExpiry ?? resolveVoteSessionExpiry(playTimes);
+}
 
-  const expectedExpiresAt = resolveVoteSessionExpiry(session.match.playTimes);
-  if (expectedExpiresAt.getTime() === session.expiresAt.getTime()) {
-    return session.expiresAt;
-  }
+function projectReadOnlySession(session: VoteSessionWithMatch): VoteSessionWithMatch {
+  if (session.closedAt) return session;
 
-  const updated = await db.matchMvpVoteSession.update({
-    where: { id: session.id },
-    data: {
-      expiresAt: expectedExpiresAt,
-    },
-    select: {
-      expiresAt: true,
-    },
-  });
-  return updated.expiresAt;
+  // An unscheduled match retains its stored deadline instead of extending it on every read.
+  const expiresAt = getEffectiveVoteSessionExpiry(session.match.playTimes, session.expiresAt);
+  return {
+    ...session,
+    expiresAt,
+    closedAt: expiresAt.getTime() <= Date.now() ? expiresAt : null,
+  };
 }
 
 function ensureMemberAccess(match: MatchVoteContext, userId: string) {
@@ -120,12 +112,21 @@ async function finalizeSessionInTransaction(
   tx: Prisma.TransactionClient,
   sessionId: string,
 ) {
+  const [lockedSession] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"
+    FROM "match_mvp_vote_sessions"
+    WHERE "id" = ${sessionId}::uuid
+    FOR UPDATE
+  `;
+  if (!lockedSession) throw new Error("SESSION_NOT_FOUND");
+
   const session = await tx.matchMvpVoteSession.findUnique({
     where: { id: sessionId },
     select: {
       id: true,
       closedAt: true,
       matchId: true,
+      expiresAt: true,
     },
   });
   if (!session) throw new Error("SESSION_NOT_FOUND");
@@ -207,12 +208,16 @@ async function finalizeSessionInTransaction(
     winnerUserId = ranked[0]?.candidateUserId ?? null;
   }
 
-  return tx.matchMvpVoteSession.update({
-    where: { id: sessionId },
+  // Guard the transition so concurrent finalizers cannot overwrite the winner.
+  await tx.matchMvpVoteSession.updateMany({
+    where: { id: sessionId, closedAt: null },
     data: {
       closedAt: new Date(),
       winnerUserId,
     },
+  });
+  return tx.matchMvpVoteSession.findUniqueOrThrow({
+    where: { id: sessionId },
     select: {
       id: true,
       closedAt: true,
@@ -242,7 +247,8 @@ export async function createOrRotateMvpVoteSession(matchId: string, userId: stri
   });
 
   if (existing) {
-    await closeSessionIfExpired(existing.id, existing.expiresAt, existing.closedAt);
+    const effectiveExpiry = getEffectiveVoteSessionExpiry(match.playTimes, existing.expiresAt);
+    await closeSessionIfExpired(existing.id, effectiveExpiry, existing.closedAt);
   }
 
   const refreshed = existing
@@ -317,36 +323,7 @@ export async function getVoteSessionByToken(
   });
   if (!session) return null;
 
-  const syncedExpiresAt = await syncSessionExpiryWithKickoff(session);
-  await closeSessionIfExpired(session.id, syncedExpiresAt, session.closedAt);
-
-  return db.matchMvpVoteSession.findUnique({
-    where: { id: session.id },
-    select: {
-      id: true,
-      matchId: true,
-      expiresAt: true,
-      closedAt: true,
-      winnerUserId: true,
-      match: {
-        select: {
-          id: true,
-          matchType: true,
-          status: true,
-          playTimes: true,
-          teamId: true,
-          team: {
-            select: {
-              ownerId: true,
-              members: {
-                select: { userId: true },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+  return projectReadOnlySession(session);
 }
 
 export async function getVoteSessionByMatchId(
@@ -381,70 +358,13 @@ export async function getVoteSessionByMatchId(
   });
   if (!session) return null;
 
-  const syncedExpiresAt = await syncSessionExpiryWithKickoff(session);
-  await closeSessionIfExpired(session.id, syncedExpiresAt, session.closedAt);
-
-  return db.matchMvpVoteSession.findUnique({
-    where: { id: session.id },
-    select: {
-      id: true,
-      matchId: true,
-      expiresAt: true,
-      closedAt: true,
-      winnerUserId: true,
-      match: {
-        select: {
-          id: true,
-          matchType: true,
-          status: true,
-          playTimes: true,
-          teamId: true,
-          team: {
-            select: {
-              ownerId: true,
-              members: {
-                select: { userId: true },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+  return projectReadOnlySession(session);
 }
 
 export async function getOrCreateVoteSessionByMatchId(
   matchId: string,
 ): Promise<VoteSessionWithMatch | null> {
-  const match = await loadMatchVoteContext(matchId);
-  if (!match || !match.teamId || !match.team) {
-    return null;
-  }
-
-  let session = await getVoteSessionByMatchId(matchId);
-  if (session) return session;
-
-  try {
-    await db.matchMvpVoteSession.create({
-      data: {
-        matchId,
-        tokenHash: hashVoteToken(generateVoteToken()),
-        expiresAt: resolveVoteSessionExpiry(match.playTimes),
-        createdByUserId: match.team.ownerId,
-      },
-    });
-  } catch (error) {
-    // Race create: request khác vừa tạo session trước.
-    if (
-      !(error instanceof Prisma.PrismaClientKnownRequestError)
-      || error.code !== "P2002"
-    ) {
-      throw error;
-    }
-  }
-
-  session = await getVoteSessionByMatchId(matchId);
-  return session;
+  return getVoteSessionByMatchId(matchId);
 }
 
 export async function getMvpVoteCandidates(matchId: string): Promise<{ userId: string; name: string }[]> {
@@ -473,7 +393,7 @@ export async function getMvpVoteCandidates(matchId: string): Promise<{ userId: s
   });
   return squadMembers.map((member) => ({
     userId: member.userId,
-    name: member.user.name ?? member.user.phone ?? "—",
+    name: member.user.name?.trim() || "Thành viên",
   }));
 }
 
@@ -535,7 +455,6 @@ export async function submitVote(params: {
       ? await getVoteSessionByToken(params.matchId, params.token)
       : await getVoteSessionByMatchId(params.matchId);
   if (!session) throw new Error("INVALID_TOKEN");
-  if (session.closedAt) throw new Error("SESSION_CLOSED");
   if (!session.match.teamId || !session.match.team) throw new Error("MATCH_TEAM_REQUIRED");
 
   const squadMembers = await db.matchSquadMember.findMany({
@@ -572,7 +491,37 @@ export async function submitVote(params: {
   const deviceHash = hashDeviceVoteId(normalizedDeviceVoteId);
 
   try {
-    await db.$transaction(async (tx) => {
+    const voteAccepted = await db.$transaction(async (tx) => {
+      const [lockedSession] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id"
+        FROM "match_mvp_vote_sessions"
+        WHERE "id" = ${session.id}::uuid
+        FOR UPDATE
+      `;
+      if (!lockedSession) throw new Error("SESSION_NOT_FOUND");
+
+      const currentSession = await tx.matchMvpVoteSession.findUnique({
+        where: { id: session.id },
+        select: {
+          id: true,
+          matchId: true,
+          expiresAt: true,
+          closedAt: true,
+          match: { select: { playTimes: true } },
+        },
+      });
+      if (!currentSession) throw new Error("SESSION_NOT_FOUND");
+      if (currentSession.closedAt) return false;
+
+      const effectiveExpiry = getEffectiveVoteSessionExpiry(
+        currentSession.match.playTimes,
+        currentSession.expiresAt,
+      );
+      if (effectiveExpiry.getTime() <= Date.now()) {
+        await finalizeSessionInTransaction(tx, session.id);
+        return false;
+      }
+
       const [existingVoteByVoter, existingVoteByDevice] = await Promise.all([
         tx.matchMvpVote.findUnique({
           where: {
@@ -615,7 +564,9 @@ export async function submitVote(params: {
           voterUserId: effectiveVoterUserId,
         },
       });
+      return true;
     });
+    if (!voteAccepted) throw new Error("SESSION_CLOSED");
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError

@@ -104,7 +104,7 @@ describe("createTeamMatch Field attachment", () => {
     });
   });
 
-  it("creates a no-Field private Match without locking a Field", async () => {
+  it("creates a public no-Field Match without locking a Field", async () => {
     const tx = installTransaction(transactionClient());
     await expect(createTeamMatch({}, formData())).resolves.toEqual({ ok: true });
 
@@ -112,6 +112,7 @@ describe("createTeamMatch Field attachment", () => {
     expect(tx.match.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ fieldId: null, fieldAtCreationStatus: null }),
     });
+    expect(tx.match.create.mock.calls[0][0].data).not.toHaveProperty("isPrivate");
   });
 
   it("returns authorization failure without a team lookup or transaction", async () => {

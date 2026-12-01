@@ -7,6 +7,7 @@ import {
   MatchSkillTier,
   MatchType,
 } from "@/generated/prisma/enums";
+import { projectMemberName } from "./match-detail-projection";
 
 // Khung giờ đá: mỗi slot là một cửa sổ 30 phút trong ngày (giờ Việt Nam).
 // Mock hiện dùng dải 15:00–23:30, mỗi nấc 30 phút.
@@ -122,12 +123,9 @@ export async function listMatches(
 
   // Lấy kèo OPEN (không lọc "sắp tới" ở DB vì play_times là mảng — không có
   // filter trực tiếp "có phần tử >= now"). Lọc trong app ở dưới.
-  // Bỏ kèo private (isPrivate=true): trận team tự tạo (nội bộ / đối thủ tay) chỉ
-  // hiện trong team detail, KHÔNG lên bảng kèo công khai /matches.
   const matches = await db.match.findMany({
     where: {
       ...(options.includeAllStatuses ? {} : { status: "OPEN" }),
-      isPrivate: false,
       ...(timeSlotIds ? { id: { in: [...timeSlotIds] } } : {}),
       ...(filters.matchType ? { matchType: filters.matchType } : {}),
       ...(filters.fieldType ? { fieldType: filters.fieldType } : {}),
@@ -184,35 +182,17 @@ const matchDetailInclude = {
 
 // Lấy 1 trận cho trang chi tiết /matches/[id]. include team (name + coverUrl cho
 // hero), field, creator, request ACCEPTED (đối thủ ghép). Trả null nếu không tồn
-// tại hoặc viewer không có quyền xem (private = chỉ owner/thành viên đội).
-// isPrivate=false (kèo public): ai cũng xem (kể cả chưa login).
-// isPrivate=true (trận team tự tạo): chỉ owner/thành viên đội — check membership.
-export async function getMatchById(id: string, viewerUserId?: string) {
+// tại. Mọi trận đều công khai để đọc chi tiết.
+export async function getMatchById(id: string) {
   const match = await db.match.findUnique({
     where: { id },
     include: matchDetailInclude,
   });
   if (!match) return null;
-  // Public match: xem được.
-  if (!match.isPrivate) return match;
-  // Private: viewer phải là chủ đội hoặc thành viên.
-  if (!match.teamId) return null;
-  if (!viewerUserId) return null;
-  // Query riêng để check ownership + membership (team include không có ownerId).
-  const team = await db.team.findUnique({
-    where: { id: match.teamId },
-    select: {
-      ownerId: true,
-      members: { where: { userId: viewerUserId }, select: { id: true } },
-    },
-  });
-  if (!team) return null;
-  if (team.ownerId === viewerUserId || team.members.length > 0) return match;
-  return null;
+  return match;
 }
 
-// Lấy trận theo id, bỏ qua guard private/public. Dùng cho tab MVP (share link có
-// query ?tab=mvp) để người nhận link vẫn mở được trang vote.
+// Lấy trận công khai theo id, bao gồm cả link share tới tab MVP.
 export async function getMatchByIdForVoteLink(id: string) {
   return db.match.findUnique({
     where: { id },
@@ -239,12 +219,29 @@ export async function canEditMatch(match: MatchDetail, viewerUserId?: string): P
 
 // Seed đội hình mặc định từ TeamMember. Chỉ seed 1 lần bằng cờ squadSeededAt để
 // tránh tự thêm lại sau khi đội trưởng chỉnh tay.
-export async function ensureMatchSquadSeeded(matchId: string) {
+export async function ensureMatchSquadSeeded(matchId: string, userId: string) {
   const match = await db.match.findUnique({
     where: { id: matchId },
-    select: { id: true, teamId: true, matchType: true, squadSeededAt: true },
+    select: {
+      id: true,
+      teamId: true,
+      tournamentId: true,
+      matchType: true,
+      squadSeededAt: true,
+      team: {
+        select: {
+          ownerId: true,
+        },
+      },
+    },
   });
   if (!match || !match.teamId) return;
+  if (match.tournamentId) {
+    throw new Error("TOURNAMENT_FIXTURE_NO_GENERIC_SQUAD");
+  }
+  if (!match.team || match.team.ownerId !== userId) {
+    throw new Error("FORBIDDEN_OWNER_ONLY");
+  }
   if (match.squadSeededAt) return;
 
   const teamMembers = await db.teamMember.findMany({
@@ -322,6 +319,7 @@ export type MatchSquadMemberItem = {
 
 export async function listMatchSquadMembers(
   matchId: string,
+  canRevealPhone = false,
 ): Promise<MatchSquadMemberItem[]> {
   const squad = await db.matchSquadMember.findMany({
     where: { matchId },
@@ -340,7 +338,7 @@ export async function listMatchSquadMembers(
   });
   return squad.map((member) => ({
     userId: member.userId,
-    name: member.user.name ?? member.user.phone ?? "—",
+    name: projectMemberName(member.user.name, member.user.phone, canRevealPhone),
     isGuest: member.user.isGuest,
     internalSide: member.internalSide,
   }));

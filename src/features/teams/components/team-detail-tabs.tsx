@@ -25,7 +25,7 @@ import { EditTeamDialog } from "./edit-team-dialog";
 import { EditTeamSocialLinksDialog } from "./edit-team-social-links-dialog";
 import { DeleteTeamButton } from "./delete-team-button";
 import { MemberList } from "./member-list";
-import { TeamAvatar } from "./team-avatar";
+import { TeamLogo } from "./team-logo";
 import { TeamMatchesPanel } from "./team-matches-panel";
 import { TeamPlayerStandingsCard } from "./team-player-standings-card";
 
@@ -59,7 +59,7 @@ export function TeamDetailTabs({
   const [formMode, setFormMode] = useState<"previous" | "upcoming">(
     "previous",
   );
-  const recentMatches = matches.slice(0, 5);
+  const recentMatches = matches.slice(0, 5).reverse();
   const formMatches =
     formMode === "previous" ? recentMatches : upcoming.slice(0, 5);
 
@@ -210,19 +210,19 @@ export function TeamDetailTabs({
 
         <Card className="gap-0 border-0 p-0 ring-0 shadow-none">
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
-            <h2 className="inline-flex h-5 items-center gap-1.5 text-[16px] leading-none font-black tracking-[-0.01em] text-primary">
+            <h2 className="inline-flex h-5 items-center gap-1.5 text-[16px] leading-none font-bold tracking-[-0.01em] text-primary">
               <span className="inline-flex h-5 items-center">Team Form</span>
               <ChevronRightIcon className="size-4.5 shrink-0" aria-hidden="true" />
             </h2>
-            <div className="inline-flex rounded-xl bg-surface-muted p-1">
+            <div className="inline-flex rounded-[8px] bg-[#ebe5eb] p-1">
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 className={
                   formMode === "previous"
-                    ? "h-9 rounded-lg bg-white px-4 text-[14px] font-black text-primary shadow-sm hover:bg-white"
-                    : "h-9 rounded-lg px-4 text-[14px] font-semibold text-primary/70 hover:bg-white/70"
+                    ? "h-9 rounded-[8px] bg-white px-4 text-[14px] text-primary hover:bg-white"
+                    : "h-9 rounded-[8px] px-4 text-[14px] font-semibold text-primary/70 hover:bg-white/70"
                 }
                 onClick={() => setFormMode("previous")}
               >
@@ -234,8 +234,8 @@ export function TeamDetailTabs({
                 variant="ghost"
                 className={
                   formMode === "upcoming"
-                    ? "h-9 rounded-lg bg-white px-4 text-[14px] font-black text-primary shadow-sm hover:bg-white"
-                    : "h-9 rounded-lg px-4 text-[14px] font-semibold text-primary/70 hover:bg-white/70"
+                    ? "h-9 rounded-[8px] bg-white px-4 text-[14px] text-primary hover:bg-white"
+                    : "h-9 rounded-[8px] px-4 text-[14px] font-semibold text-primary/70 hover:bg-white/70"
                 }
                 onClick={() => setFormMode("upcoming")}
               >
@@ -246,20 +246,33 @@ export function TeamDetailTabs({
 
           {formMatches.length > 0 ? (
             <div className="px-4 pb-4">
-              <div className="mb-3 flex items-center gap-2.5">
-                <TeamAvatar
+              <div className="mb-3 flex items-center gap-1">
+                <TeamLogo
                   name={team.name}
-                  imageUrl={resolveTeamLogo(team.logoUrl)}
+                  imageUrl={team.logoUrl}
                   size="sm"
-                  className="h-10 w-10 bg-surface"
+                  className="h-8 w-8 bg-surface"
                 />
-                <p className="truncate text-[20px] leading-none font-black text-primary">
+                <p className="truncate text-[12px] leading-none font-black text-primary">
                   {team.name}
                 </p>
               </div>
 
-              <div className="flex gap-4 overflow-x-auto pb-1">
-                {formMatches.map((match, index) => {
+              <div className="grid grid-cols-5 gap-2 pb-1">
+                {Array.from({ length: 5 - formMatches.length }, (_, index) => (
+                  <div
+                    key={`empty-${index}`}
+                    aria-hidden="true"
+                    data-testid="team-form-empty-slot"
+                    className="flex min-w-0 flex-col items-center"
+                  >
+                    <span className="mt-1 h-1.5 w-8 max-w-full rounded-full bg-line" />
+                    <span className="mt-4 size-10 max-w-full rounded-full border border-dashed border-line bg-surface-muted" />
+                    <span className="mt-4 h-1.5 w-10 max-w-full rounded-full bg-line" />
+                    <span className="mt-3 h-[18px] w-full rounded-b-[8px] bg-surface-muted" />
+                  </div>
+                ))}
+                {formMatches.map((match) => {
                 const home = match.homeScore;
                 const away = match.awayScore;
                 const hasScore = home != null && away != null;
@@ -268,24 +281,24 @@ export function TeamDetailTabs({
                 return (
                     <article
                       key={match.id}
-                      className="w-[112px] shrink-0"
+                      className="min-w-0"
                     >
-                      <p className="text-center text-[14px] font-medium text-primary/65">
-                        MW {index + 1}
+                      <p className="text-center text-[10px] font-medium text-primary/65">
+                        {formatMatchDate(match)}
                       </p>
                       <div className="mt-3 flex justify-center">
-                        <TeamAvatar
+                        <TeamLogo
                           name={opponent.name}
-                          imageUrl={resolveTeamLogo(opponent.logoUrl)}
+                          imageUrl={opponent.logoUrl}
                           size="sm"
-                          className="h-14 w-14 bg-surface"
+                          className="h-10 w-10 bg-surface"
                         />
                       </div>
-                      <p className="mt-3 truncate text-center text-[14px] font-black tracking-[-0.01em] text-primary">
-                        {formatOpponentLabel(opponent.name)}
+                      <p className="mt-3 wrap-break-word text-center text-[10px] font-medium tracking-[-0.2px] text-[#7d5980]">
+                        {opponent.name}
                       </p>
 
-                      <div className="mt-3 flex h-8 items-center justify-center rounded-full bg-brand px-3 text-center text-[16px] leading-none font-black tabular-nums tracking-[0.01em] text-white">
+                      <div className="mt-2 flex h-[18px] items-center justify-center rounded-b-[8px] bg-brand px-1 text-center text-[12px] leading-none font-black tabular-nums tracking-[0.01em] text-white">
                         {hasScore ? `${home}-${away}` : formatKickoffTime(match)}
                       </div>
                     </article>
@@ -349,7 +362,7 @@ function OverviewSectionTitle({
 }) {
   return (
     <div className={className ?? "px-4 pb-2 pt-4"}>
-      <h2 className="text-[16px] leading-none font-black tracking-[-0.01em] text-primary">
+      <h2 className="text-[16px] leading-none font-bold tracking-[-0.01em] text-primary">
         {title}
       </h2>
     </div>
@@ -360,9 +373,13 @@ function resolveOpponent(match: TeamMatchItem | TeamRecentMatch): {
   name: string;
   logoUrl: string | null;
 } {
+  if (match.matchType === "INTERNAL") {
+    return { name: "Nội Bộ", logoUrl: null };
+  }
+
   const request = match.requests[0];
   return {
-    name: request?.requesterTeam?.name ?? "Đội khách",
+    name: request?.requesterTeam?.name?.trim() || match.opponentName?.trim() || "Đội khách",
     logoUrl: request?.requesterTeam?.logoUrl ?? null,
   };
 }
@@ -376,21 +393,27 @@ function resolveTeamLogo(logoUrl: string | null | undefined): string {
   return logoUrl ?? "/logo.png";
 }
 
-function formatOpponentLabel(name: string): string {
-  const base = name.trim();
-  if (!base) return "--- (H)";
+function firstPlayTime(match: TeamMatchItem | TeamRecentMatch): Date | undefined {
+  return [...match.playTimes].sort((a, b) => a.getTime() - b.getTime())[0];
+}
 
-  // Ưu tiên mã viết tắt 3 ký tự nếu là tên nhiều từ để giống mock Team Form.
-  const words = base.split(/\s+/).filter(Boolean);
-  const short =
-    words.length >= 2
-      ? words.slice(0, 3).map((word) => word[0]).join("")
-      : base.slice(0, 3);
-  return `${short.toUpperCase()} (H)`;
+function formatMatchDate(match: TeamMatchItem | TeamRecentMatch): string {
+  const first = firstPlayTime(match);
+  if (!first) return "--/--";
+
+  const parts = new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).formatToParts(first);
+  const day = parts.find((part) => part.type === "day")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  if (!day || !month) throw new Error("Unable to format match date");
+  return `${day}/${month}`;
 }
 
 function formatKickoffTime(match: TeamMatchItem | TeamRecentMatch): string {
-  const first = [...match.playTimes].sort((a, b) => a.getTime() - b.getTime())[0];
+  const first = firstPlayTime(match);
   if (!first) return "--:--";
 
   return new Intl.DateTimeFormat("vi-VN", {
@@ -399,4 +422,3 @@ function formatKickoffTime(match: TeamMatchItem | TeamRecentMatch): string {
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(first);
 }
-

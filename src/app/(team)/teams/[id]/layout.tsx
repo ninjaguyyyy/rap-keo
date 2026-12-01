@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getTeamById } from "@/features/teams/queries";
-import { TeamAvatar } from "@/features/teams/components/team-avatar";
+import { TeamLogo } from "@/features/teams/components/team-logo";
 import { EditTeamAvatarDialog } from "@/features/teams/components/edit-team-avatar-dialog";
 import { teamSkillTierLabels } from "@/features/teams/labels";
 import { resolveTeamPrimaryColorHex } from "@/features/teams/colors";
@@ -50,11 +50,11 @@ export default async function TeamLayout({
           <div className="relative flex h-[160px] flex-col p-5 text-white">
             <div className="flex items-start gap-3">
               <div className="relative -mt-1">
-                <TeamAvatar
+                <TeamLogo
                   name={team.name}
                   imageUrl={team.logoUrl}
                   size="lg"
-                  className="h-16 w-16 rounded-full! border border-white/35 bg-white/10 p-1.5 shadow-sm"
+                  className="h-16 w-16"
                 />
                 {canManage ? <EditTeamAvatarDialog teamId={team.id} /> : null}
               </div>

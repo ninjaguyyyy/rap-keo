@@ -8,7 +8,7 @@ import {
   type TeamPrimaryColor,
 } from "../colors";
 import type { SkillTier } from "@/generated/prisma/enums";
-import { TeamAvatar } from "./team-avatar";
+import { TeamLogo } from "./team-logo";
 
 export function TeamPreviewCard({
   name,
@@ -38,10 +38,10 @@ export function TeamPreviewCard({
       </div>
       <div className="absolute inset-0 bg-black/12" aria-hidden="true" />
       <div className="relative flex min-h-48 flex-col p-4 text-white">
-        <TeamAvatar
+        <TeamLogo
           name={name}
           size="lg"
-          className="h-20 w-20 rounded-full! border border-white/35 bg-white/10 p-2 shadow-sm"
+          className="h-20 w-20"
         />
         <p className="mt-3 truncate font-heading text-[24px] leading-[1.05] font-black tracking-[-0.02em] text-white drop-shadow-[0_2px_10px_rgba(24,0,30,0.35)]">
           {displayName}

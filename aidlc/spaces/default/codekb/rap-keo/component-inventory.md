@@ -1,55 +1,55 @@
-# Danh mục component
+# Component Inventory
+
+## App Router and pages
+
+`src/app/page.tsx` → `/matches`. `(auth)` cung cấp login/register/forgot-password; `(main)` cung cấp matches, teams, tournaments, my-tournaments, notifications; `(team)`, `(match)`, `(tournament)` có layouts/detail pages theo id/slug. `/matches` và danh sách giải public; team detail yêu cầu thành viên; notifications/my-tournaments yêu cầu user; tournament detail kiểm tra status/organizer/admin. Match detail phân biệt public/private và các tab `overview`, `squad`, `stats`, `mvp`.
+
+HTTP route components là 11 file trong `src/app/api/`: NextAuth catch-all; login, register, forgot-password, reset-password; keep-alive cron; Facebook ingest; notification SSE; PWA public-key, subscribe, test.
 
 ## Authentication
 
-NextAuth Google/Credentials, JWT middleware, login/register/OTP flows và session helpers trong `src/auth.config.ts`, `src/lib/auth.ts`, `src/features/auth/`, `src/app/api/auth/`.
-
-**Dependencies:** Prisma Account/User, bcrypt, Google OAuth, Resend, NextAuth.
-
-## Matches
-
-Public/private match feed, filters, create/edit, request lifecycle, public detail/confirm-report, squad, results, MVP vote và AI/Facebook ingestion trong `src/features/matches/` và `src/app/(main|match)/matches/`.
-
-**Dependencies:** Teams, Fields, Notifications, Auth, Prisma; `MockOpenMatchesList`/`MockMatchFlowActions` là runtime component dù tên mang mock và không phụ thuộc HTML.
-
-## Teams
-
-Team CRUD, members, avatars/covers/social links, standings, player stats và team matches trong `src/features/teams/` và `src/app/(team)/teams/`.
-
-**Dependencies:** Auth, Matches, Fields, Supabase Storage, Prisma.
+- Nghiệp vụ: `src/features/auth/actions.ts`, `schemas.ts`, `forgot-password-rate-limit.ts`, `emails/forgot-password-otp.ts`.
+- UI: `LoginForm`, `RegisterForm`, `ForgotPasswordForm`, `GoogleButton`.
+- Hạ tầng: `src/auth.config.ts` (JWT, authorized prefixes, session role/id), `src/lib/auth.ts` (providers/adapter), `src/lib/session.ts` (`getCurrentUser`, `requireUser`, `requireAdmin`), `src/middleware.ts` (Edge-safe).
 
 ## Fields
 
-Field search/normalization, lifecycle, PostGIS location, field attach transaction, combobox và migration/evidence tooling trong `src/features/fields/`, `scripts/` và schema/migrations.
+- Core: `actions.ts`, `queries.ts`, `schemas.ts`, `normalize.ts`, `transaction.ts`, `observability.ts`, `errors.ts`, `types.ts`.
+- UI: `FieldCombobox` và popup state; match/team form phân biệt `existing`, `new`, `none`; server hiện từ chối tạo sân mới trong transaction.
+- Kiểm thử: action/query/schema/normalize/transaction/observability, combobox, evidence scripts, migration/attachment integration.
 
-**Dependencies:** PostgreSQL/PostGIS, Matches, Teams.
+## Matches
+
+- Core: `actions.ts`, `queries.ts`, `schemas.ts`, `labels.ts`, `ai-parser.ts`, `facebook-ingest.ts`, `create-match-field.ts`, `internal-squad-balance.ts`, `venue-label.ts`, `public-match-flow-actions.ts`, `mvp-vote.ts`, `mvp-vote-actions.ts`, `mvp-vote-schemas.ts`, `mock-open-data.ts`.
+- List/card/filter: `MatchesHeroBanner`, `MatchFilters`, `MatchCard`, `BroadcastCard`, `card-shared.tsx`, `AreaCombobox`, `PlaytimePicker`, `MockOpenMatchesList`, `CreateMatchDialog`, `MatchForm`, `MyMatchFab`, `MatchStatusPanel`.
+- Detail/action: `PublicMatchDetailView`, `MockMatchFlowActions`, `MatchDetailTabs`, `MatchContactDialog`, `DeleteMatchButton`, `EditNeededPlayersDialog`, `UpdateMatchResultDialog`.
+- Squad: `MatchSquadPanel`, `AddMatchSquadMemberButton`, `RemoveMatchSquadMemberButton`, `InternalSquadSideButtons`, `RandomizeInternalSquadButton`.
+- MVP: `MvpVotePanel`; chia sẻ phiên token, membership/identity voter, candidate và tally được điều khiển bởi query/action server-side.
+
+## Teams
+
+- Core: `actions.ts`, `queries.ts`, `schemas.ts`, `labels.ts`, `colors.ts`, `create-team-match-field.ts`.
+- UI: `CreateTeamDialog`, `TeamForm`, `TeamCard`, `TeamPreviewCard`, `TeamAvatar`, `TeamLogo`, `TeamPrimaryColorField`, `TeamsFiltersSection`, `TeamDetailTabs`, `TeamMatchesPanel`, `TeamMatchCards` (`NextMatchCard`, `PreviousGamesCard`), `MemberList`, `LeaderboardCard`, `TeamPlayerStandingsCard`.
+- Dialog/actions: `AddMemberDialog`, `EditMemberDialog`, `RemoveMemberButton`, `EditTeamDialog`, `EditTeamAvatarDialog`, `EditTeamSocialLinksDialog`, `DeleteTeamButton`, `CreateTeamMatchDialog`.
 
 ## Tournaments
 
-League lifecycle, participants/players, fixtures, standings/results và organizer approval trong `src/features/tournaments/`, pages và `prisma` tournament models.
-
-**Dependencies:** Auth, Teams, Matches, Prisma.
+- Core: `actions.ts`, `queries.ts`, `schemas.ts`, `labels.ts`, `round-robin.ts`.
+- UI: `TournamentCard`, `TournamentForm`, `TournamentDetailTabs`, `CreateTournamentDialog`, `EditTournamentDialog`, `DeleteTournamentButton`, `AddParticipantDialog`, `EditTournamentParticipantDialog`, `RemoveParticipantButton`, `AddTournamentPlayerDialog`, `RemoveTournamentPlayerButton`, `GenerateFixturesButton`, `EditTournamentMatchDialog`, `PlayerLeaderboardCard`.
 
 ## Notifications and PWA
 
-In-app notification query/action, SSE bus/stream, service worker, VAPID keys, subscription và web push trong `src/features/notifications/`, `src/features/pwa/`, `public/sw.js` và API routes.
+- Notifications: `queries.ts`, `actions.ts`, `presenter.ts`, `sse-bus.ts`, `NotificationBell`, `MarkAllReadButton`; page đầy đủ render presenter output và mark-all-read action.
+- PWA: `src/features/pwa/schemas.ts`, `PushNotificationToggle`; `public/sw.js` nhận push, hiển thị notification và điều hướng khi click; `public/site.webmanifest` khai báo ứng dụng.
 
-**Dependencies:** Auth, Prisma, web-push, browser APIs.
+## Shared UI and libraries
 
-## API and Integrations
+- Shared UI (`src/components/ui`): `Badge`, `Button`, `Card`, `Dialog`, `Input`, `Label`, `Popover`, `Select`, `Tabs`, `Textarea`.
+- Shared layout: `HeaderHamburgerMenu`, `StickySiteHeader`, `ScrollToTopOnMount`, `ScrollToTopOnRouteChange`.
+- Shared server/utilities (`src/lib`): auth, db, email, geo, polyfills, session, skill labels, slugify, Supabase storage, `cn` utilities, Web Push.
 
-Route handlers, email, Supabase Storage, Google GenAI, Facebook ingest, database/config và keep-alive under `src/app/api/`, `src/lib/`, `src/features/matches/ai-parser.ts` và `facebook-ingest.ts`.
+## Data, tooling and test components
 
-**Dependencies:** provider credentials qua environment variables, Prisma/HTTP/provider SDKs.
+18 Prisma models: `User`, `Account`, `Team`, `TeamMember`, `Field`, `Match`, `MatchRequest`, `MatchSquadMember`, `PlayerStat`, `MatchMvpVoteSession`, `MatchMvpVote`, `MatchMvpDeviceVote`, `Notification`, `WebPushSubscription`, `Tournament`, `TournamentParticipant`, `TournamentPlayer`, `PasswordResetOtp`. Có 34 migrations PostgreSQL/PostGIS.
 
-## Shared UI and Design System
-
-Layout/shared navigation, shadcn/Base UI controls, Tailwind v4 semantic tokens, PWA controls và icons trong `src/components/`, `src/app/globals.css`, `DESIGN.md`.
-
-**Dependencies:** Tailwind, shadcn, Base UI, Radix, Lucide. Năm HTML dưới `docs/` không phải UI component runtime.
-
-## Data and Migrations
-
-Prisma schema gồm User, Account, Team, TeamMember, Field, Match, MatchSquadMember, MatchRequest, Notification, WebPushSubscription, PlayerStat, MVP vote, Tournament và PasswordResetOtp; migration SQL cung cấp PostGIS/index/evolution.
-
-**Dependencies:** PostgreSQL/PostGIS, Prisma 7.
+24 test files `*.test.ts(x)` được tìm thấy; cấu hình ở `vitest.config.mts`. Scripts: `seed.ts`, `seed-for-user.ts`, `fields-migration-preflight.ts`, `field-search-benchmark.ts`, `field-search-explain.ts`, `field-rollback-matrix.ts`.

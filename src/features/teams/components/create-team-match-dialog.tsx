@@ -3,7 +3,6 @@
 // Dialog tạo trận cho team (từ team detail, tab Trận đấu). 2 loại:
 // - "opponent": đá kèo — nhập tên đối thủ (opponentName).
 // - "internal": đá nội bộ — nhập tên 2 bên (sideAName / sideBName).
-// Trận tạo với status OPEN (chưa tỷ số), isPrivate=true (không lên /matches).
 // Mirror AddMemberDialog (Dialog render prop + useActionState + segmented toggle).
 import { useActionState, useEffect, useState } from "react";
 import {

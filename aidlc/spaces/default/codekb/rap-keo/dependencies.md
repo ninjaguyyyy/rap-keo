@@ -1,33 +1,35 @@
 # Dependencies
 
-## External runtime dependencies
+## Runtime dependencies
 
-- Next/React: routing, rendering, React UI.
-- Prisma/Postgres adapter: persistence PostgreSQL/PostGIS.
-- NextAuth/Auth adapter/bcrypt: auth và OAuth account mapping.
-- Zod/React Hook Form: schema validation/form control.
-- Tailwind/shadcn/Base UI/Radix/Lucide: UI system.
-- Supabase: image storage.
-- Resend: email/OTP.
-- Google GenAI: parse text thành match draft.
-- web-push: browser notification delivery.
+| Nhóm | Package | Vai trò / liên kết nội bộ |
+|---|---|---|
+| Framework | `next`, `react`, `react-dom` | App Router, Server Components, Client Components, Server Actions |
+| Auth | `next-auth`, `@auth/prisma-adapter`, `bcryptjs` | `src/auth.config.ts`, `src/lib/auth.ts`, `src/lib/session.ts`, auth feature |
+| DB | `prisma`, `@prisma/client`, `@prisma/adapter-pg` | Feature queries/actions và `src/lib/db.ts` → PostgreSQL/PostGIS |
+| Validation/forms | `zod`, `react-hook-form`, `@hookform/resolvers` | feature schemas và form boundaries |
+| UI | `@base-ui/react`, `@radix-ui/react-slider`, `lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css` | shared primitives `src/components/ui`, Tailwind và feature UI |
+| Integrations | `@google/genai`, `@supabase/supabase-js`, `resend`, `web-push` | match text parser, ảnh/storage, OTP email, browser push |
+| Dev/runtime helpers | `server-only` | ngăn import server modules vào client |
 
 ## Development dependencies
 
-TypeScript, ESLint/Next config, Vitest, V8 coverage, Testing Library, jsdom, tsx và Tailwind PostCSS.
+`typescript`, `eslint`, `eslint-config-next`, `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `tsx`, `dotenv`, `tailwindcss`, `@tailwindcss/postcss` và typings Node/React/bcrypt/web-push.
 
-## Internal dependency direction
+## Internal dependency graph
 
-- `src/app` → `src/features`, `src/components`, `src/lib`.
-- Features → Prisma generated enums/client, `src/lib/auth|db|session|storage|email|web-push`.
-- Teams ↔ Matches trong flows/results/requests; Tournaments → Teams/Matches; Fields → Matches/Teams; Notifications ← Matches/Tournaments/PWA.
-- UI primitives không phụ thuộc feature (phần lớn); feature component phụ thuộc UI primitives và labels/query DTO.
-- Không phát hiện dependency package độc lập hoặc cycle được công khai ở cấp package; các circular reference có thể nằm ở import-level nhưng không được quét như graph machine-generated trong Minimal depth.
+- App routes → `src/lib/session.ts` + feature queries → `src/lib/db.ts` → Prisma adapter/PostgreSQL.
+- Feature pages → feature components; forms/dialogs → Server Actions; actions → schemas, auth helpers, queries/transactions và DB. Components UI dùng `src/components/ui`, label/color/data helpers trong cùng feature.
+- Match detail → match queries + team queries + MVP data; `MatchDetailTabs` kết hợp result/squad/MVP panels. `TeamDetailTabs` kết hợp member, match, leaderboard và standings views. Tournament pages phối hợp tournament queries với team-member queries.
+- Match/team forms → Fields `FieldCombobox`/`searchFieldOptions`; match/team action tích hợp venue bằng `resolveFieldForMatch`, `snapshotFieldLocation` và field-specific schema.
+- Notification actions → persistence + `sse-bus.ts`/Web Push; client `NotificationBell` và `/notifications` dùng presenter.
+- Route handlers → auth, ingest, cron, SSE hoặc PWA service; `src/middleware.ts` không áp dụng cho `/api`, nên handler kiểm tra auth/token riêng.
+- Scripts/CI → Prisma migrations, field feature và PostgreSQL/PostGIS service; test coverage có chọn include list.
 
-## Prototype and mock HTML dependency assessment
+## External systems
 
-- `docs/home-mock.html` → `docs/home_bg.jpg`, browser → Tailwind Play CDN/Google Fonts.
-- Các HTML khác inline/self-contained hoặc browser → Tailwind CDN/Google Fonts.
-- `src/app/globals.css`, `broadcast-card.tsx`, `card-shared.tsx` chỉ comment-reference `docs/football-design.html`; comments không tạo runtime dependency.
-- Runtime sử dụng `public/home_bg.jpg`; hash byte khớp `docs/home_bg.jpg`, nhưng hai file là hai delivery paths khác nhau. Xóa bản docs an toàn với runtime nếu không còn prototype consumer.
-- `MockOpenMatchesList`, `MockMatchFlowActions`, `OpenMatch`, `mock-open-data.ts`, `/matches/mock/[id]` có dependency graph trong TypeScript: chúng liên quan đến `/matches` và public match flow, nhưng không có liên kết nào tới file HTML.
+PostgreSQL/PostGIS; Google OAuth và GenAI; Supabase Storage; Resend; Web Push/VAPID; Facebook crawler (caller của ingest contract). Không thấy dependency hay API payment/chat runtime.
+
+## Dependency maintenance observations
+
+Các version constraints lấy từ `package.json`, chưa đối chiếu advisory hay lockfile resolution. CI dùng pnpm nhưng repo cũng chứa npm lockfile; kiểm soát một package manager duy nhất là cơ hội giảm drift. Không chạy cài đặt hoặc audit dependency theo yêu cầu.

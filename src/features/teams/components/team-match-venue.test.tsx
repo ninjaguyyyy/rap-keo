@@ -28,7 +28,6 @@ function teamMatch(overrides: Partial<TeamMatchItem> = {}): TeamMatchItem {
     sideBName: null,
     homeScore: null,
     awayScore: null,
-    isPrivate: true,
     ...overrides,
   } as TeamMatchItem;
 }

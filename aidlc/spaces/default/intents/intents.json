@@ -30,5 +30,21 @@
     "scope": "refactor",
     "status": "complete",
     "request": "d24352a3"
+  },
+  {
+    "uuid": "01a22289-977b-79f1-bf78-d6604d97347e",
+    "slug": "team-match-cards",
+    "dirName": "261128-team-match-cards",
+    "scope": "refactor",
+    "status": "complete",
+    "request": "8e874cd7"
+  },
+  {
+    "uuid": "01a222c3-3744-7ef5-b3e1-dd31df6f3cc6",
+    "slug": "team-match-detail",
+    "dirName": "261128-team-match-detail",
+    "scope": "refactor",
+    "status": "complete",
+    "request": "716472d3"
   }
 ]

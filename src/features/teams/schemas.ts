@@ -184,7 +184,6 @@ export type UpdateTeamMemberState = {
 // Tạo trận cho team (từ team detail). 2 loại:
 // - "opponent": đá kèo — nhập tên đối thủ (opponentName), matchType FIND_OPPONENT.
 // - "internal": đá nội bộ — nhập tên 2 bên (sideAName, sideBName), matchType INTERNAL.
-// Trận tạo với status OPEN (chưa có tỷ số) + isPrivate=true (không lên /matches).
 // playTime: 1 mốc thời gian "YYYY-MM-DDTHH:mm" (client ghép date+hour) -> transform sang
 // Date +07:00 giống match-form.
 const VN_OFFSET = "+07:00";

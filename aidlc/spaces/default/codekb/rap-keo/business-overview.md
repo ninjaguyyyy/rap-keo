@@ -1,25 +1,26 @@
-# Tổng quan nghiệp vụ
+# Business Overview
 
-## Mục đích sản phẩm
+## Mục đích và phạm vi
 
-Ráp Kèo là ứng dụng web dành cho bóng đá phủi, giúp người dùng đăng/tìm kèo, quản lý đội và sân, ghép đối thủ hoặc tuyển người, quản lý thành viên/đội hình/kết quả, bầu MVP và tổ chức giải đấu vòng tròn.
+Ráp Kèo là ứng dụng web mobile-first cho bóng đá phong trào tại Việt Nam. Sản phẩm thay việc rao kèo rời rạc trên Facebook bằng danh sách có lọc, hồ sơ đội, trận/kèo, thông tin sân, yêu cầu ghép và thông báo.
 
-## Chức năng chính
+## Đối tượng và nghiệp vụ
 
-- Xác thực bằng Google hoặc số điện thoại/mật khẩu; đăng ký, quên và đặt lại mật khẩu.
-- Quản lý đội, thành viên, màu/ảnh bìa/logo và liên kết mạng xã hội.
-- Đăng kèo `FIND_OPPONENT`, `NEED_PLAYERS` hoặc `INTERNAL`; lọc theo ngày, loại kèo, loại sân, trình độ và khung giờ.
-- Quản lý request kèo, trạng thái trận, squad, kết quả, thống kê cầu thủ và bầu MVP.
-- Quản lý sân, địa chỉ/vị trí PostGIS và gắn sân vào trận.
-- Tổ chức giải league, duyệt giải, participant/player, sinh fixtures và cập nhật trận.
-- Thông báo in-app qua SSE, web push, email OTP và ingest kèo từ Facebook.
+- **Đội trưởng/chủ đội**: tạo và quản lý đội, thành viên, màu/ảnh/đường dẫn mạng xã hội; tạo kèo, quản lý yêu cầu, đội hình trận, tỷ số và thống kê.
+- **Thành viên đội**: xem nội dung đội/trận được phép, tham gia đội hình và bỏ phiếu MVP theo tư cách thành viên.
+- **Người chơi lẻ/đội tìm kèo**: xem kèo công khai, gửi yêu cầu ghép hoặc tìm kèo thiếu người.
+- **Admin/người vận hành**: quản lý ingest, duyệt giải, và dùng luồng phân tích text để hỗ trợ tạo kèo.
+- **Ban tổ chức giải**: tạo giải, đăng ký đội/cầu thủ, tạo lịch vòng tròn, cập nhật kết quả và bảng xếp hạng.
+- **Chủ sân/người dùng**: tra cứu sân; luồng tạo sân mới hiện bị từ chối trong `resolveFieldForMatch` và không phải luồng booking.
 
-## Người dùng và bối cảnh
+## Khả năng đã có trong mã
 
-Người dùng công khai có thể xem bảng kèo/giải; người đã đăng nhập quản lý đội và các thao tác mutation; ADMIN có quyền duyệt/nhận các luồng quản trị và ingest/parse. Dữ liệu nghiệp vụ ở PostgreSQL/PostGIS.
+Đăng nhập tài khoản bằng số điện thoại/mật khẩu và Google OAuth; tạo/sửa/xem đội; danh sách kèo và bộ lọc; trạng thái yêu cầu ghép; chi tiết public/private; đội hình và phân bên nội bộ; tỷ số, bàn thắng, kiến tạo/cứu thua; phiên bỏ phiếu MVP; giải đấu với trạng thái duyệt; thư viện sân có tìm kiếm tên; thông báo trong ứng dụng, SSE và Web Push; nhập batch kèo Facebook có idempotency; và luồng keep-alive Supabase.
 
-## Phát hiện liên quan đến intent
+## Ranh giới nghiệp vụ
 
-Năm file HTML trong `docs/` là prototype standalone phục vụ duyệt thiết kế, không phải tính năng runtime. Các file được track gồm `football-design.html`, `home-mock.html`, `match-status-fab-mock.html`, `my-matches-mock.html`; `team-create-ui-prototype.html` đang là file chưa track trong working tree. Không có route, import hoặc config ứng dụng tham chiếu chúng. `home-mock.html` dùng `docs/home_bg.jpg`, nhưng ứng dụng dùng bản sao runtime độc lập tại `public/home_bg.jpg`.
+Không có bằng chứng về booking/thanh toán sân, chat realtime đầy đủ, ứng dụng native hay một hệ thống gợi ý tự động vận hành. PRD xem những nội dung này là ngoài MVP/tương lai. `docs/my-matches-mock.html` và `docs/team-create-ui-prototype.html` là HTML prototype độc lập, không phải route ứng dụng hay hợp đồng runtime.
 
-Tên “mock” trong `src/features/matches/` không thuộc phụ thuộc của HTML: các component/type đó đang được trang match runtime sử dụng với dữ liệu Prisma thật, ngoài route `/matches/mock/[id]` dùng dữ liệu giả. Phạm vi “xóa HTML” và “xóa mọi logic mock” cần được tách rõ ở bước requirements tiếp theo.
+## Nguồn tham chiếu
+
+`docs/PRD.md`, `docs/ERD.md`, `docs/FACEBOOK_INGEST_API.md`, `DESIGN.md`, `src/app/`, `src/features/`, `prisma/schema.prisma`.

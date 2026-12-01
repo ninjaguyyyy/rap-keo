@@ -102,6 +102,10 @@ describe("CreateTeamDialog", () => {
 
     const preview = screen.getByTestId("team-preview-card");
     expect(preview).toHaveTextContent("FC Sấm Sét");
+    const previewLogo = preview.querySelector("img");
+    expect(decodeURIComponent(previewLogo?.getAttribute("src") ?? "")).toContain("/logo-with-background.png");
+    expect(previewLogo?.parentElement).toHaveClass("rounded-full", "overflow-hidden");
+    expect(previewLogo?.parentElement).not.toHaveClass("border", "shadow-sm");
     expect(preview).toHaveTextContent("Hải Châu");
     expect(preview).toHaveTextContent("Trung Bình");
     expect(preview.querySelector(".text-white")).toBeInTheDocument();

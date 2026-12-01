@@ -26,7 +26,6 @@ import {
 import { updateMatchResult } from "../actions";
 import type { UpdateMatchResultState } from "../schemas";
 import type { MatchDetail } from "../queries";
-import type { TeamMemberItem } from "@/features/teams/queries";
 
 const initialState: UpdateMatchResultState = {};
 
@@ -54,7 +53,7 @@ export function UpdateMatchResultDialog({
   members,
 }: {
   match: MatchDetail;
-  members: TeamMemberItem[];
+  members: { userId: string; name: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
@@ -71,7 +70,7 @@ export function UpdateMatchResultDialog({
   const [saves, setSaves] = useState<SaveRow[]>(() => initialSaves(match));
   const memberItems = members.map((member) => ({
     value: member.userId,
-    label: member.user.name ?? member.user.phone ?? "—",
+    label: member.name,
   }));
 
   // Lưu xong -> đóng dialog. revalidatePath làm mới hero + tabs.
@@ -227,7 +226,7 @@ export function UpdateMatchResultDialog({
                       <SelectContent>
                         {members.map((m) => (
                           <SelectItem key={m.userId} value={m.userId}>
-                            {m.user.name ?? m.user.phone ?? "—"}
+                            {m.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -249,7 +248,7 @@ export function UpdateMatchResultDialog({
                       <SelectContent>
                         {members.map((m) => (
                           <SelectItem key={m.userId} value={m.userId}>
-                            {m.user.name ?? m.user.phone ?? "—"}
+                            {m.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -325,7 +324,7 @@ export function UpdateMatchResultDialog({
                       <SelectContent>
                         {members.map((member) => (
                           <SelectItem key={member.userId} value={member.userId}>
-                            {member.user.name ?? member.user.phone ?? "—"}
+                            {member.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

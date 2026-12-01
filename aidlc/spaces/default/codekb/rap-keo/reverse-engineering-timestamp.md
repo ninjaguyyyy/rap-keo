@@ -2,29 +2,29 @@
 
 ## Run Record
 
-- Date: 2026-11-27
-- Commit: 7c44eb74a83eb20865ea16c941fa34be7bfc88b6
+- Date: 2026-11-28T22:42:33+07:00
+- Commit: e19f2c91553e3ec78872825f46fa200cf15fb924
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: remove-html-mocks
-fingerprint: 1530c7509bd0782b8ed06379b158a7660b2e04fa
+intent: team-match-detail
+fingerprint: 3327ae3647779b3f108382708e492a9f1f48df4e
 analyzed:
   paths:
     - ./
   components:
+    - App Router and pages
     - Authentication
+    - Fields
     - Matches
     - Teams
-    - Fields
     - Tournaments
     - Notifications and PWA
-    - API and Integrations
-    - Shared UI and Design System
-    - Data and Migrations
+    - Shared UI and libraries
+    - Data, tooling and test components
 shallow:
   paths: []
 ```

@@ -45,7 +45,7 @@ const teamMatchInclude = {
 // Kèo sắp tới của đội: status OPEN/MATCHED/CONFIRMED có ít nhất 1 giờ >= now,
 // lấy kèo có giờ sớm nhất. Dùng cho card "Next match" trên trang chi tiết đội.
 // playTimes là mảng naive (UTC wall time) -> so sánh với Date.now() trong app.
-// Gồm cả trận do team tự tạo (isPrivate + opponentName/sideA/sideB).
+// Gồm cả trận do team tự tạo (opponentName/sideA/sideB).
 export async function getTeamNextMatch(teamId: string) {
   const matches = await db.match.findMany({
     where: {
@@ -68,8 +68,7 @@ export async function getTeamNextMatch(teamId: string) {
   return upcoming[0];
 }
 
-// Tất cả trận sắp tới của đội (cho tab Trận đấu, section "Sắp tới"). Sort sớm nhất
-// trước. Bao gồm trận private (team tự tạo) + kèo public gắn team.
+// Tất cả trận sắp tới của đội (cho tab Trận đấu, section "Sắp tới"). Sắp xếp sớm nhất trước.
 export async function getTeamUpcomingMatches(teamId: string) {
   const matches = await db.match.findMany({
     where: {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -63,6 +63,12 @@ describe("Select", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Loại sân" }));
     await user.click(screen.getByRole("option", { name: "5 người" }));
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "5 người" })).toHaveAttribute("data-selected");
+
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
 
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange.mock.calls[0][0]).toBe("FIVE_A_SIDE");
@@ -217,10 +223,41 @@ describe("Select", () => {
     const trigger = screen.getByRole("combobox", { name: "Loại sân bằng bàn phím" });
     trigger.focus();
     await user.keyboard("{ArrowDown}");
-    await user.keyboard("{ArrowDown}");
+    screen.getByRole("option", { name: "7 người" }).focus();
     await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Lưu" }));
 
     await waitFor(() => expect(trigger).toHaveTextContent("7 người"));
+  });
+
+  it("closes when the backdrop is clicked", async () => {
+    const user = userEvent.setup();
+
+    const { container } = render(
+      <Select value={null} items={matchTypeItems}>
+        <SelectTrigger aria-label="Loại sân">
+          <SelectValue placeholder="Chọn loại sân" />
+        </SelectTrigger>
+        <SelectContent>
+          {matchTypeItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>,
+    );
+
+    const trigger = screen.getByRole("combobox", { name: "Loại sân" });
+    await user.click(trigger);
+    const backdrop = screen.getByTestId("select-backdrop");
+    fireEvent.click(backdrop);
+
+    await waitFor(() => {
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      expect(backdrop).toHaveAttribute("hidden");
+    });
+    expect(container).toContainElement(trigger);
   });
 
   it("keeps a disabled Select disabled and prevents value changes", async () => {

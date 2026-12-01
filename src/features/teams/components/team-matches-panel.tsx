@@ -9,6 +9,7 @@
 
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { fieldTypeLabels, formatPlayTimes } from "@/features/matches/labels";
 import {
@@ -107,49 +108,59 @@ function MatchRow({
   const result =
     hasScore && isHomeTeam
       ? homeScore! > awayScore!
-        ? { label: "Thắng", className: "bg-brand text-white" }
+        ? { label: "Thắng", className: "bg-accent-lime text-accent-lime-ink" }
         : homeScore! < awayScore!
-          ? { label: "Thua", className: "bg-ink-muted text-white" }
+          ? { label: "Thua", className: "bg-surface-muted text-ink-muted" }
           : { label: "Hòa", className: "bg-accent-yellow text-ink" }
       : null;
 
   const venue = resolveMatchVenueLabel(match);
+  const isInternal = match.matchType === "INTERNAL";
 
   return (
-    <Link href={`/matches/${match.id}`} className="block">
-      <Card className="gap-0 p-0 transition-shadow hover:ring-1 hover:ring-brand/30">
-        {/* Hàng đội + tỷ số. */}
-        <div className="flex items-center gap-2 px-4 pt-3">
-          <TeamSide name={home} align="start" highlight={isHomeTeam} />
+    <Link
+      href={`/matches/${match.id}`}
+      aria-label={`Xem chi tiết trận ${home} - ${away}`}
+      data-testid="team-match-link"
+      className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <Card className="gap-0 rounded-2xl py-0 transition-shadow hover:ring-1 hover:ring-brand/30">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-4 sm:px-4">
+          <TeamSide name={home} align="home" highlight={isHomeTeam} />
           <ScoreOrVs home={homeScore} away={awayScore} hasScore={hasScore} />
-          <TeamSide name={away} align="end" />
+          <TeamSide name={away} align="away" />
         </div>
 
-      {/* Metadata: sân + ngày + loại sân. */}
-      <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-ink-subtle">
-          <MapPinIcon />
-          <span className="truncate">{venue}</span>
-          <span aria-hidden="true" className="text-ink-subtle/60">·</span>
-          <span className="shrink-0">{fieldTypeLabels[match.fieldType]}</span>
-        </div>
-        <span className="shrink-0 text-xs text-ink-subtle">
-          {formatPlayTimes(match.playTimes)}
-        </span>
-      </div>
-
-      {result ? (
-        <div className="flex justify-end px-4 pb-3 -mt-1">
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs font-bold",
-              result.className,
-            )}
-          >
-            {result.label}
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line px-3 py-2.5 text-xs text-ink-subtle sm:px-4">
+          <span className="flex min-w-0 max-w-full items-center gap-1.5">
+            <MapPinIcon className="shrink-0" />
+            <span className="truncate">{venue}</span>
           </span>
+          <span aria-hidden="true" className="shrink-0 text-ink-subtle/60">·</span>
+          <span className="shrink-0">{fieldTypeLabels[match.fieldType]}</span>
+          <span aria-hidden="true" className="shrink-0 text-ink-subtle/60">·</span>
+          <span className="shrink-0">{formatPlayTimes(match.playTimes)}</span>
         </div>
-      ) : null}
+
+        {result || isInternal ? (
+          <div className="flex items-center justify-between gap-2 px-4 pb-3">
+            {isInternal ? (
+              <Badge className="bg-brand-soft text-brand">Nội bộ</Badge>
+            ) : (
+              <span />
+            )}
+            {result ? (
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-xs font-bold",
+                  result.className,
+                )}
+              >
+                {result.label}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </Card>
     </Link>
   );
@@ -162,14 +173,16 @@ function TeamSide({
   highlight = false,
 }: {
   name: string;
-  align: "start" | "end";
+  align: "home" | "away";
   highlight?: boolean;
 }) {
   return (
     <div
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2",
-        align === "end" ? "flex-row-reverse text-right" : "",
+        align === "home"
+          ? "flex-row-reverse justify-end text-right"
+          : "",
       )}
     >
       <TeamAvatar name={name} size="sm" />

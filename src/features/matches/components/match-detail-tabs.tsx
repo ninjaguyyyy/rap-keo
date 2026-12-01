@@ -3,10 +3,11 @@
 // Tabs trên trang chi tiết trận /matches/[id]. Mirror team-detail-tabs (underline).
 // Tab "Tổng quan" có card info match + nút "Cập nhật kết quả" (owner/member) +
 // section bàn đã ghi (nếu COMPLETED). Đội hình / Thống kê placeholder "Sắp có".
-import { useMemo } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTab, TabsPanel } from "@/components/ui/tabs";
 import { MapPinIcon } from "./card-shared";
 import {
@@ -17,13 +18,16 @@ import {
 } from "../labels";
 import type { MatchDetail } from "../queries";
 import { resolveMatchVenueLabel } from "../venue-label";
-import type { TeamMemberItem } from "@/features/teams/queries";
 import type { InternalSquadSide } from "@/generated/prisma/enums";
 import { UpdateMatchResultDialog } from "./update-match-result-dialog";
 import { MvpVotePanel } from "./mvp-vote-panel";
 import { DeleteMatchButton } from "./delete-match-button";
 import { MatchSquadPanel } from "./match-squad-panel";
 import { EditNeededPlayersDialog } from "./edit-needed-players-dialog";
+import {
+  createMatchMvpSession,
+  seedMatchSquad,
+} from "../public-match-flow-actions";
 
 type TabId = "overview" | "mvp" | "squad" | "stats";
 
@@ -67,6 +71,15 @@ type MatchSquadTabData = {
   }[];
 };
 
+type SafeTeamMember = {
+  userId: string;
+  role: "OWNER" | "MEMBER";
+  name: string;
+  jerseyNumber: number | null;
+  hometown: string | null;
+  avatarUrl: string | null;
+};
+
 type KeyEventMetric = "goals" | "assists" | "saves";
 type KeyEventRow = {
   metric: KeyEventMetric;
@@ -79,6 +92,8 @@ export function MatchDetailTabs({
   match,
   canEdit,
   canDelete,
+  canSeedSquad,
+  canCreateMvpSession,
   members,
   resultMembers,
   initialTab,
@@ -88,8 +103,10 @@ export function MatchDetailTabs({
   match: MatchDetail;
   canEdit: boolean;
   canDelete: boolean;
-  members: TeamMemberItem[];
-  resultMembers: TeamMemberItem[];
+  canSeedSquad: boolean;
+  canCreateMvpSession: boolean;
+  members: SafeTeamMember[];
+  resultMembers: SafeTeamMember[];
   initialTab: TabId;
   mvpVote: MatchMvpVoteTabData;
   squad: MatchSquadTabData;
@@ -97,6 +114,10 @@ export function MatchDetailTabs({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [isSeedingSquad, startSeedingSquad] = useTransition();
+  const [isCreatingMvp, startCreatingMvp] = useTransition();
+  const [squadActionMessage, setSquadActionMessage] = useState<string | null>(null);
+  const [mvpActionMessage, setMvpActionMessage] = useState<string | null>(null);
   const venue = resolveMatchVenueLabel(match);
   const isCompleted = match.status === "COMPLETED";
   const tabValue = initialTab;
@@ -106,7 +127,7 @@ export function MatchDetailTabs({
       new Map(
         members.map((member) => [
           member.userId,
-          member.user.name ?? member.user.phone ?? "—",
+          member.name,
         ]),
       ),
     [members],
@@ -205,6 +226,28 @@ export function MatchDetailTabs({
     return rows.filter((row) => row.homeText || row.awayText);
   }, [internalSideByUserId, match.playerStats, memberNameByUserId, squad.isInternal]);
 
+  function handleSeedSquad() {
+    setSquadActionMessage(null);
+    startSeedingSquad(async () => {
+      const result = await seedMatchSquad(match.id);
+      setSquadActionMessage(
+        result.ok ? "Đã thiết lập đội hình trận." : (result.error ?? "Không thể thiết lập đội hình trận."),
+      );
+      if (result.ok) router.refresh();
+    });
+  }
+
+  function handleCreateMvpSession() {
+    setMvpActionMessage(null);
+    startCreatingMvp(async () => {
+      const result = await createMatchMvpSession(match.id);
+      setMvpActionMessage(
+        result.ok ? "Đã khởi tạo hoặc đổi phiên vote MVP." : (result.error ?? "Không thể khởi tạo phiên vote MVP."),
+      );
+      if (result.ok) router.refresh();
+    });
+  }
+
   function handleTabChange(nextTab: string) {
     const params = new URLSearchParams(currentQuery);
     const tab = nextTab as TabId;
@@ -219,9 +262,9 @@ export function MatchDetailTabs({
 
   return (
     <Tabs value={tabValue} onValueChange={handleTabChange} className="gap-4">
-      <TabsList>
+      <TabsList data-testid="match-detail-tabs-list">
         {TABS.map(({ id, label }) => (
-          <TabsTab key={id} value={id}>
+          <TabsTab key={id} value={id} data-testid={`match-detail-tab-${id}`}>
             {label}
           </TabsTab>
         ))}
@@ -319,32 +362,90 @@ export function MatchDetailTabs({
         {!mvpVote.hasSession ? (
           <Card className="gap-2 border border-line/80 bg-linear-to-b from-surface to-surface-muted/50 p-4">
             <p className="text-sm font-semibold text-ink">Chưa có phiên vote</p>
-            <p className="text-xs text-ink-subtle">
-              Chưa thể khởi tạo phiên vote MVP cho trận này.
-            </p>
+            {canCreateMvpSession ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-ink-subtle">
+                  Thành viên đội có thể khởi tạo phiên vote MVP.
+                </p>
+                <Button
+                  type="button"
+                  data-testid="match-mvp-create-button"
+                  disabled={isCreatingMvp || mvpVote.isClosed}
+                  onClick={handleCreateMvpSession}
+                >
+                  {isCreatingMvp ? "Đang khởi tạo..." : "Khởi tạo phiên vote MVP"}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-subtle">
+                Chưa thể khởi tạo phiên vote MVP cho trận này.
+              </p>
+            )}
+            {mvpActionMessage ? (
+              <p className="text-sm text-ink-muted" role="status">{mvpActionMessage}</p>
+            ) : null}
           </Card>
         ) : (
-          <MvpVotePanel
-            matchId={match.id}
-            candidates={mvpVote.candidates}
-            identityVoterCandidates={mvpVote.identityVoterCandidates}
-            initialCandidateUserId={mvpVote.initialCandidateUserId}
-            voteCounts={mvpVote.voteCounts}
-            isClosed={mvpVote.isClosed}
-            expiresAt={mvpVote.expiresAt ?? new Date().toISOString()}
-            winnerUserId={mvpVote.winnerUserId}
-            isOwner={mvpVote.isOwner}
-            canVoteAsLoggedMember={mvpVote.canVoteAsLoggedMember}
-            allowIdentityVoteWithoutLogin={mvpVote.allowIdentityVoteWithoutLogin}
-            initialVoterUserId={mvpVote.initialVoterUserId}
-            fieldType={match.fieldType}
-            isInternalMatch={squad.isInternal}
-            lineupCandidates={mvpLineupCandidates}
-          />
+          <div className="flex flex-col gap-3">
+            {canCreateMvpSession && !mvpVote.isClosed ? (
+              <Card className="gap-2 p-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-testid="match-mvp-rotate-button"
+                  disabled={isCreatingMvp}
+                  onClick={handleCreateMvpSession}
+                >
+                  {isCreatingMvp ? "Đang đổi phiên..." : "Tạo phiên vote mới"}
+                </Button>
+                {mvpActionMessage ? (
+                  <p className="text-sm text-ink-muted" role="status">{mvpActionMessage}</p>
+                ) : null}
+              </Card>
+            ) : mvpActionMessage ? (
+              <p className="text-sm text-ink-muted" role="status">{mvpActionMessage}</p>
+            ) : null}
+            <MvpVotePanel
+              matchId={match.id}
+              candidates={mvpVote.candidates}
+              identityVoterCandidates={mvpVote.identityVoterCandidates}
+              initialCandidateUserId={mvpVote.initialCandidateUserId}
+              voteCounts={mvpVote.voteCounts}
+              isClosed={mvpVote.isClosed}
+              expiresAt={mvpVote.expiresAt ?? new Date().toISOString()}
+              winnerUserId={mvpVote.winnerUserId}
+              isOwner={mvpVote.isOwner}
+              canVoteAsLoggedMember={mvpVote.canVoteAsLoggedMember}
+              allowIdentityVoteWithoutLogin={mvpVote.allowIdentityVoteWithoutLogin}
+              initialVoterUserId={mvpVote.initialVoterUserId}
+              fieldType={match.fieldType}
+              isInternalMatch={squad.isInternal}
+              lineupCandidates={mvpLineupCandidates}
+            />
+          </div>
         )}
       </TabsPanel>
 
       <TabsPanel value="squad">
+        {canSeedSquad ? (
+          <Card className="gap-2 p-4">
+            <p className="text-sm font-semibold text-ink">Đội hình cũ chưa được thiết lập</p>
+            <p className="text-xs text-ink-subtle">
+              Chủ đội có thể khởi tạo danh sách thành viên cho trận này.
+            </p>
+            <Button
+              type="button"
+              data-testid="match-squad-seed-button"
+              disabled={isSeedingSquad}
+              onClick={handleSeedSquad}
+            >
+              {isSeedingSquad ? "Đang thiết lập..." : "Thiết lập đội hình"}
+            </Button>
+            {squadActionMessage ? (
+              <p className="text-sm text-ink-muted" role="status">{squadActionMessage}</p>
+            ) : null}
+          </Card>
+        ) : null}
         <MatchSquadPanel
           matchId={match.id}
           isInternal={squad.isInternal}

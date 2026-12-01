@@ -61,7 +61,7 @@ enum TeamRole {
 enum MatchType {
   FIND_OPPONENT
   NEED_PLAYERS
-  // Trận nội bộ team tự tạo (A vs B, không đối thủ ngoài, không lên /matches).
+  // Trận nội bộ team tự tạo (A vs B, không đối thủ ngoài).
   INTERNAL
 }
 
@@ -316,9 +316,6 @@ model Match {
   // home = sideA, away = sideB. Nullable: chỉ dùng cho INTERNAL.
   sideAName             String?                                @map("side_a_name")
   sideBName             String?                                @map("side_b_name")
-  // true = trận do team tự tạo, KHÔNG hiện trên bảng kèo công khai /matches.
-  // false (mặc định) = kèo public (flow tạo kèo cũ).
-  isPrivate             Boolean                                @default(false) @map("is_private")
   // Đánh dấu đã seed đội hình mặc định từ TeamMember cho trận kèo.
   // INTERNAL để null (flow chốt sau), tránh tự seed lại sau khi đội trưởng remove hết.
   squadSeededAt         DateTime?                              @map("squad_seeded_at")
@@ -522,8 +519,8 @@ model MatchMvpDeviceVote {
 }
 
 // Giải đấu. Organizer (User) tạo -> ADMIN duyệt -> public trên /tournaments.
-// Trận của giải lưu trong bảng Match (tournamentId != null, matchType INTERNAL,
-// isPrivate true). MVP: format LEAGUE (đãi vòng tròn 1 lượt).
+// Trận của giải lưu trong bảng Match (tournamentId != null, matchType INTERNAL).
+// MVP: format LEAGUE (đãi vòng tròn 1 lượt).
 model Tournament {
   id          String           @id @default(uuid()) @db.Uuid
   name        String

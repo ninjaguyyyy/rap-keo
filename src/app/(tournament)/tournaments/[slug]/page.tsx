@@ -12,8 +12,7 @@ import { listTeamMembers } from "@/features/teams/queries";
 import { TournamentDetailTabs } from "@/features/tournaments/components/tournament-detail-tabs";
 
 // Trang chi tiết giải /tournaments/[slug]. Header (banner + tên) render ở layout;
-// page render nội dung = tabs. Quyền xem đã enforce ở layout (getTournamentBySlug
-// check public/private), check lại đây để lấy tournament cho tabs.
+// page render nội dung = tabs. Quyền xem được thực thi ở layout khi lấy giải cho các tab.
 export default async function TournamentDetailPage({
   params,
 }: {

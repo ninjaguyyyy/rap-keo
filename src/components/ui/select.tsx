@@ -4,9 +4,86 @@ import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 
 import { cn } from "@/lib/utils"
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+type SelectActionContextValue = {
+  close: () => void
+  save: () => void
+  select: (value: unknown) => void
+}
+
+const SelectActionContext = React.createContext<SelectActionContextValue | null>(null)
+
+function Select<Value>(props: SelectPrimitive.Root.Props<Value>) {
+  const {
+    value,
+    defaultValue,
+    onValueChange,
+    open,
+    onOpenChange,
+    ...rootProps
+  } = props
+  const [uncontrolledValue, setUncontrolledValue] = React.useState<Value | null>(
+    defaultValue ?? null
+  )
+  const committedValue = value === undefined ? uncontrolledValue : value
+  const [draftValue, setDraftValue] = React.useState<Value | null>(committedValue)
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false)
+  const changeDetailsRef = React.useRef<SelectPrimitive.Root.ChangeEventDetails | null>(null)
+  const actionsRef = React.useRef<SelectPrimitive.Root.Actions>(null)
+  const savingRef = React.useRef(false)
+  const isOpen = open ?? uncontrolledOpen
+
+  const setOpen = React.useCallback(
+    (nextOpen: boolean, details: SelectPrimitive.Root.OpenChangeEventDetails) => {
+      if (!nextOpen && details.reason === "item-press" && !savingRef.current) return
+      if (nextOpen || !savingRef.current) setDraftValue(committedValue)
+      if (open === undefined) setUncontrolledOpen(nextOpen)
+      onOpenChange?.(nextOpen, details)
+    },
+    [committedValue, onOpenChange, open]
+  )
+
+  const close = React.useCallback(() => {
+    if (open === undefined) {
+      setUncontrolledOpen(false)
+      if (!savingRef.current) setDraftValue(committedValue)
+    }
+    actionsRef.current?.close()
+  }, [committedValue, open])
+
+  const save = React.useCallback(() => {
+    if (value === undefined) setUncontrolledValue(draftValue)
+    if (changeDetailsRef.current) {
+      onValueChange?.(draftValue, changeDetailsRef.current)
+    }
+    savingRef.current = true
+    close()
+    savingRef.current = false
+  }, [close, draftValue, onValueChange, value])
+
+  return (
+    <SelectActionContext.Provider
+      value={{
+        close,
+        save,
+        select: (nextValue) => setDraftValue(nextValue as Value | null),
+      }}
+    >
+      <SelectPrimitive.Root
+        {...rootProps}
+        value={isOpen ? draftValue : committedValue}
+        open={isOpen}
+        actionsRef={actionsRef}
+        onOpenChange={setOpen}
+        onValueChange={(nextValue, details) => {
+          changeDetailsRef.current = details
+          setDraftValue(nextValue)
+        }}
+      />
+    </SelectActionContext.Provider>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
@@ -28,6 +105,20 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   )
 }
 
+function SelectSaveButton() {
+  const actions = React.useContext(SelectActionContext)
+
+  return (
+    <button
+      type="button"
+      className="h-14 w-full rounded-full bg-brand text-base font-bold text-white hover:bg-brand-hover"
+      onClick={actions?.save}
+    >
+      Lưu
+    </button>
+  )
+}
+
 function SelectTrigger({
   className,
   size = "default",
@@ -44,7 +135,7 @@ function SelectTrigger({
       data-testid={dataTestId}
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-2 rounded-xl border border-input/90 bg-background py-2 pr-3 pl-3 text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-11 data-[size=sm]:h-9 data-[size=sm]:rounded-lg *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-3 rounded-xl border border-line bg-white py-2 pr-3 pl-3 text-sm font-bold text-foreground whitespace-nowrap outline-none select-none transition-[border-color,box-shadow] hover:border-ink-subtle focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-11 data-[size=sm]:h-9 data-[size=sm]:rounded-lg *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -73,25 +164,41 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
+  const actions = React.useContext(SelectActionContext)
+
   return (
     <SelectPrimitive.Portal>
+      <SelectPrimitive.Backdrop
+        data-testid="select-backdrop"
+        className="fixed! inset-0! z-100! backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        style={{ backgroundColor: "rgba(55, 0, 60, 0.85)" }}
+        onClick={actions?.close}
+      />
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
+        className="isolate fixed! inset-x-0! top-11! bottom-0! z-[101]!"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
-          data-align-trigger={alignItemWithTrigger}
-          className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-40 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
+          data-align-trigger={false}
+          className={cn("fixed! inset-x-0! top-11! bottom-0! isolate z-[102]! flex w-full! max-h-none! origin-bottom flex-col overflow-hidden rounded-t-[20px] rounded-b-none bg-white text-foreground shadow-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4", className )}
           {...props}
         >
+          <div className="flex h-20 shrink-0 items-end px-6 pb-5 text-[32px] font-extrabold text-brand">
+            Chọn một tùy chọn
+          </div>
           <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List className="min-h-0 flex-1 overflow-y-auto px-0 py-0">
+            {children}
+          </SelectPrimitive.List>
           <SelectScrollDownButton />
+          <div className="sticky bottom-0 z-10 shrink-0 bg-white px-6 pt-4 pb-[calc(max(24px,env(safe-area-inset-bottom))+24px)] shadow-[0_-8px_24px_rgba(255,255,255,0.95)]">
+            <SelectSaveButton />
+          </div>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
     </SelectPrimitive.Portal>
@@ -114,29 +221,46 @@ function SelectLabel({
 function SelectItem({
   className,
   children,
+  onClick,
+  onKeyDown,
+  value,
   "data-testid": dataTestId = "select-item",
   ...props
 }: SelectPrimitive.Item.Props & { "data-testid"?: string }) {
+  const actions = React.useContext(SelectActionContext)
+
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       data-testid={dataTestId}
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-lg py-2 pr-8 pl-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "group relative isolate flex min-h-16 w-full cursor-default items-center gap-4 rounded-none bg-white px-6 py-3 text-lg font-bold text-foreground outline-hidden select-none before:absolute before:inset-0 before:-z-10 before:bg-transparent before:content-[''] hover:before:bg-surface-muted data-highlighted:before:bg-surface-muted data-disabled:pointer-events-none data-disabled:opacity-50",
         className
       )}
       {...props}
+      value={value}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!event.defaultPrevented) actions?.select(value)
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        if (!event.defaultPrevented && (event.key === "Enter" || event.key === " ")) {
+          actions?.select(value)
+        }
+      }}
     >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
+      <SelectPrimitive.ItemText className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator
-        render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
-        }
+      <span
+        className="pointer-events-none relative grid size-7 shrink-0 place-items-center rounded-full border-2 border-brand bg-white"
+        aria-hidden="true"
       >
-        <CheckIcon className="pointer-events-none" />
-      </SelectPrimitive.ItemIndicator>
+        <SelectPrimitive.ItemIndicator>
+          <span className="block size-3.5 rounded-full bg-brand" />
+        </SelectPrimitive.ItemIndicator>
+      </span>
     </SelectPrimitive.Item>
   )
 }

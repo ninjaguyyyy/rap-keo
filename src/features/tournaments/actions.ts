@@ -536,7 +536,6 @@ async function createFixtureMatches(
       skillTiers: [],
       playTimes: [],
       status: "OPEN",
-      isPrivate: true,
       sideAName: p.home.displayName,
       sideBName: p.away.displayName,
       tournamentId,

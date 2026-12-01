@@ -1,35 +1,34 @@
-# Đánh giá chất lượng mã
+# Code Quality Assessment
 
-## Đánh giá nhanh
+## Test configuration và phạm vi
 
-- **Naming clarity — fair**: feature/module tên rõ, nhưng nhiều `Mock*`/type đã được dùng cho production data; một số comment thuật ngữ cũ gây nhầm.
-- **Function size — fair/poor theo hotspot**: nhiều action/component production có 500–1200 dòng, liên quan tournament/match squad/UI tab; khối nhỏ hơn dùng helper/schema tách hợp lý.
-- **Error handling — fair**: boundary thường trả `{error/message}` hoặc catch; push notification best-effort có log. Vẫn có một số catch trả về fallback/no-op trong localStorage hoặc browser integration.
-- **Tests — fair**: 20 test files, tập trung mạnh vào Field lifecycle và một số Team/Match/UI; chưa thấy coverage đồng đều cho Tournament, Auth, Notifications, PWA hoặc toàn bộ app.
-- **Duplication — fair**: field/team-match integration có helper riêng; public mock flow và production data mapping là vùng transition dễ trùng ý nghĩa.
-- **Dead code/tech debt — fair**: HTML prototypes là static review artifacts không có consumer; route/component/mock names cần được tách theo intent.
+- 24 file `*.test.ts(x)` trong `src/components/ui`, `src/features/fields`, `matches`, `teams` và `src/test`; gồm component/action/schema/normalization tests, field migration/attachment integration và evidence checks.
+- `vitest.config.mts`: Vitest + jsdom, `src/test/setup.ts`, alias `@`, V8 coverage với text/json-summary; include tập field, các match/team field flows và bốn field evidence scripts; line threshold 80% cho từng include entry. Đây không phải 80% toàn repo.
+- GitHub Actions `u1-field.yml`: lint → typecheck → test:coverage; riêng job privacy/a11y, PostGIS integration + migration/preflight/benchmark/explain/rollback evidence, build candidate. Không chạy test/build/lint trong lần quét này.
 
-## Test và coverage
+## Static quality signals
 
-Vitest/jsdom/Testing Library; V8 coverage config yêu cầu line 80% cho các path được liệt kê liên quan Fields và Team/Match adapters. Không chạy test/build trong reverse-engineering scan theo yêu cầu; không khẳng định trạng thái green hiện tại.
+- TypeScript `strict`, ESLint Next Core Web Vitals/TypeScript, shared primitives và Zod schemas; `DESIGN.md` quy định semantic tokens.
+- Feature boundaries rõ; nhiều tests đặt cạnh code. Field migration được bổ trợ bởi preflight, benchmark, EXPLAIN và rollback matrix scripts.
+- `team-matches-panel.test.tsx`, `team-match-venue.test.tsx`, `team-detail-tabs.test.tsx`, `create-team-dialog.test.tsx`, `team-form.test.tsx` cùng tests field/match kiểm tra một số regression UI/action cụ thể.
+- README còn nội dung create-next-app; `docs/PRD.md`, `ERD.md`, ingest contract và `DESIGN.md` là tài liệu dự án. Hai HTML prototype độc lập, có copy/palette khác với runtime hiện tại, cần coi là prototype chứ không phải source of truth.
 
-## CI/CD và documentation
+## CI/CD và vận hành
 
-- `.github/workflows/u1-field.yml` có lint, typecheck, coverage, a11y/privacy, PostGIS integration, migration evidence, build và artifact packaging. Các bước deploy staging/production hiện kết thúc bằng blocker vì chưa chọn provider.
-- `.github/workflows/supabase-keep-alive.yml` gọi endpoint theo schedule bằng GitHub secrets.
-- `DESIGN.md`, `PRD.md`, `ERD.md`, API ingest doc hữu ích; `README.md` vẫn gần nội dung create-next-app.
+- `.github/workflows/u1-field.yml`: Node 22, pnpm 12.21.0; quality, privacy/a11y, PostgreSQL/PostGIS integration, build artifact và deploy gates.
+- Deploy staging/production chưa hoạt động: bước chọn hosting provider cố ý trả lỗi; production có environment approval contract.
+- `.github/workflows/supabase-keep-alive.yml` chạy theo lịch 12 giờ hoặc thủ công và gọi endpoint dùng repository secrets.
+- `docker-compose.yml` cung cấp PostGIS local. Không suy ra cấu hình production đầy đủ từ local compose/CI.
 
-## Security và reliability observations
+## Rủi ro và cơ hội bảo trì (tĩnh)
 
-- Secrets không được sao chép vào tài liệu này; code đọc credentials từ env.
-- Middleware kiểm tra protected page; actions cần tiếp tục defense-in-depth và đã có một số role/session checks.
-- PostgreSQL raw query chỉ được dùng trong time-slot/PostGIS/search; cần giữ giới hạn input qua enum/schema.
-- PWA/notification external failures đa phần có xử lý best-effort và stale subscription cleanup.
-- Không invent deployment status: workflow hiện chỉ chứng minh candidate build và gate contract, không chứng minh deployed environment.
+- Match layout và page lần lượt fallback từ `getMatchById` sang `getMatchByIdForVoteLink`; xác minh quyền truy cập private, đặc biệt khi query fallback chạy ngoài luồng vote-link.
+- `match-squad-panel.tsx` (~1.3k dòng) và `mvp-vote-panel.tsx` (~800 dòng) gom nhiều trạng thái/tương tác UI; cân nhắc tách có kiểm soát.
+- Một số UI/prototype có literal màu/gradient, không hoàn toàn khớp quy tắc semantic token trong `DESIGN.md`.
+- Coverage chỉ bao phủ danh sách chỉ định; chưa đo coverage thực tế, chưa khẳng định các module ngoài list được bảo vệ tương đương.
+- `scripts/seed.ts` và `seed-for-user.ts` có thao tác xóa dữ liệu seed/demo trước khi tạo lại; cần giới hạn rõ DB dùng cho phát triển.
+- Có cả `package-lock.json` và `pnpm-lock.yaml`; CI chọn pnpm. Không có kết quả audit advisory.
 
-## Intent-specific risks
+## Phương pháp và giới hạn
 
-- Xóa comment references cùng HTML để không để documentation chết.
-- `docs/team-create-ui-prototype.html` chưa track: thay đổi xóa file chỉ hiện trong working tree và có thể không xuất hiện trong commit nếu không xử lý đúng.
-- `docs/home_bg.jpg` hash-identical với `public/home_bg.jpg`, nhưng chỉ bản `public` phục vụ runtime. Giữ bản public.
-- Cần xác nhận TS mock flow nằm trong hay ngoài scope; xóa nó sẽ tác động `/matches`, public detail, localStorage state, server action notifications và route `/matches/mock/[id]`.
+Đây là đánh giá static từ source/config/docs. Không chạy chương trình ứng dụng, test, lint, typecheck, build, migration, seed hoặc dependency audit; không ghi nhận pass/fail runtime.

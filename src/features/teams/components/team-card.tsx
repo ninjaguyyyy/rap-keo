@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { teamSkillTierLabels } from "../labels";
 import type { MyTeamItem } from "../queries";
-import { TeamAvatar } from "./team-avatar";
+import { TeamLogo } from "./team-logo";
 import { resolveTeamPrimaryColorHex } from "../colors";
 
 export function TeamCard({
@@ -30,11 +30,11 @@ export function TeamCard({
       <div className="relative flex flex-col p-4 text-white">
         <div className="flex items-start gap-3">
           <Link href={`/teams/${team.id}`} className="inline-flex">
-            <TeamAvatar
+            <TeamLogo
               name={team.name}
               imageUrl={team.logoUrl}
               size="lg"
-              className="h-20 w-20 rounded-full! border border-white/35 bg-white/10 p-2 shadow-sm"
+              className="h-20 w-20"
             />
           </Link>
         </div>

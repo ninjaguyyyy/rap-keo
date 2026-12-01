@@ -54,7 +54,7 @@ export type MatchCardProps = { match: MatchListItem };
 export const matchTypeBadge: Record<string, string> = {
   FIND_OPPONENT: "bg-type-opponent-soft text-type-opponent",
   NEED_PLAYERS: "bg-type-players-soft text-type-players",
-  // Trận nội bộ: tông brand-soft (không lên /matches nhưng vẫn cần badge nếu render).
+  // Trận nội bộ: dùng tông brand-soft cho badge nếu render trong danh sách.
   INTERNAL: "bg-brand-soft text-brand",
 };
 
