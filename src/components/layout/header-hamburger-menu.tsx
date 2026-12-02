@@ -12,7 +12,7 @@ const MENU_LINKS = [
   { href: "/notifications", label: "Thông báo" },
 ];
 
-export function HeaderHamburgerMenu() {
+export function HeaderHamburgerMenu({ isAdmin = false }: Readonly<{ isAdmin?: boolean }>) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -48,6 +48,7 @@ export function HeaderHamburgerMenu() {
     <div ref={containerRef} className="relative shrink-0">
       <button
         type="button"
+        data-testid="header-menu-trigger"
         aria-expanded={isOpen}
         aria-controls="header-hamburger-menu"
         aria-label="Mở menu"
@@ -67,12 +68,23 @@ export function HeaderHamburgerMenu() {
               <Link
                 key={item.href}
                 href={item.href}
+                data-testid={`header-menu-${item.href.slice(1)}`}
                 onClick={() => setIsOpen(false)}
                 className="rounded-xl px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-muted"
               >
                 {item.label}
               </Link>
             ))}
+            {isAdmin ? (
+              <Link
+                href="/admin/fields"
+                data-testid="header-menu-admin-fields"
+                onClick={() => setIsOpen(false)}
+                className="rounded-xl px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-muted"
+              >
+                Quản lý sân
+              </Link>
+            ) : null}
           </nav>
         </div>
       ) : null}

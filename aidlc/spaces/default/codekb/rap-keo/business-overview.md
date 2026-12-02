@@ -1,26 +1,16 @@
-# Business Overview
+# Tổng Quan Nghiệp Vụ
 
-## Mục đích và phạm vi
+Ráp Kèo là ứng dụng web mobile-first giúp cộng đồng bóng phủi tìm đối, tìm người, quản lý đội và tổ chức giải; sân bóng là dữ liệu dùng chung để gắn địa điểm vào kèo.
 
-Ráp Kèo là ứng dụng web mobile-first cho bóng đá phong trào tại Việt Nam. Sản phẩm thay việc rao kèo rời rạc trên Facebook bằng danh sách có lọc, hồ sơ đội, trận/kèo, thông tin sân, yêu cầu ghép và thông báo.
+## Khả Năng Chính
 
-## Đối tượng và nghiệp vụ
+- Đăng ký/đăng nhập bằng số điện thoại và mật khẩu hoặc Google; vai trò `USER`/`ADMIN` nằm trong session JWT.
+- Quản lý đội, thành viên, lịch trận, tỷ số, cầu thủ và bảng thống kê.
+- Tạo, lọc, ghép và quản lý kèo; hỗ trợ trận ngoài, thiếu người và nội bộ.
+- Tổ chức giải round-robin, duyệt giải, thêm participant/player và cập nhật bảng xếp hạng.
+- Tìm sân đã tồn tại, xác định trạng thái `PENDING/VERIFIED/HIDDEN`, và snapshot sân vào trận trong transaction.
+- Thông báo trong app, SSE cho admin, web push, email OTP, Supabase asset storage và ingest kèo từ Facebook.
 
-- **Đội trưởng/chủ đội**: tạo và quản lý đội, thành viên, màu/ảnh/đường dẫn mạng xã hội; tạo kèo, quản lý yêu cầu, đội hình trận, tỷ số và thống kê.
-- **Thành viên đội**: xem nội dung đội/trận được phép, tham gia đội hình và bỏ phiếu MVP theo tư cách thành viên.
-- **Người chơi lẻ/đội tìm kèo**: xem kèo công khai, gửi yêu cầu ghép hoặc tìm kèo thiếu người.
-- **Admin/người vận hành**: quản lý ingest, duyệt giải, và dùng luồng phân tích text để hỗ trợ tạo kèo.
-- **Ban tổ chức giải**: tạo giải, đăng ký đội/cầu thủ, tạo lịch vòng tròn, cập nhật kết quả và bảng xếp hạng.
-- **Chủ sân/người dùng**: tra cứu sân; luồng tạo sân mới hiện bị từ chối trong `resolveFieldForMatch` và không phải luồng booking.
+## Ngữ Cảnh Intent
 
-## Khả năng đã có trong mã
-
-Đăng nhập tài khoản bằng số điện thoại/mật khẩu và Google OAuth; tạo/sửa/xem đội; danh sách kèo và bộ lọc; trạng thái yêu cầu ghép; chi tiết public/private; đội hình và phân bên nội bộ; tỷ số, bàn thắng, kiến tạo/cứu thua; phiên bỏ phiếu MVP; giải đấu với trạng thái duyệt; thư viện sân có tìm kiếm tên; thông báo trong ứng dụng, SSE và Web Push; nhập batch kèo Facebook có idempotency; và luồng keep-alive Supabase.
-
-## Ranh giới nghiệp vụ
-
-Không có bằng chứng về booking/thanh toán sân, chat realtime đầy đủ, ứng dụng native hay một hệ thống gợi ý tự động vận hành. PRD xem những nội dung này là ngoài MVP/tương lai. `docs/my-matches-mock.html` và `docs/team-create-ui-prototype.html` là HTML prototype độc lập, không phải route ứng dụng hay hợp đồng runtime.
-
-## Nguồn tham chiếu
-
-`docs/PRD.md`, `docs/ERD.md`, `docs/FACEBOOK_INGEST_API.md`, `DESIGN.md`, `src/app/`, `src/features/`, `prisma/schema.prisma`.
+Intent yêu cầu bổ sung một tab quản lý sân sau khi admin đăng nhập. Hệ thống đã có `Field` lifecycle và quyền admin nền tảng, nhưng chưa có giao diện CRUD/lifecycle sân hoặc menu admin. Chi tiết kỹ thuật được sở hữu bởi `architecture.md`, `component-inventory.md`, và durable handoff trong intent.

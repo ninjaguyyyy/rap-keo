@@ -2,110 +2,115 @@
 
 ### System Overview
 
-Một ứng dụng Next.js App Router duy nhất, kết hợp Server Components, client UI và Server Actions; các HTTP integration dùng Route Handlers. Feature modules gọi Prisma Client qua PostgreSQL/PostGIS. Tích hợp ngoài gồm NextAuth/Google, Google GenAI, Supabase Storage, Resend, Web Push và crawler Facebook.
+Ráp Kèo là một modular monolith Next.js App Router. Server Components đọc dữ liệu qua query modules; Client Components gọi Server Actions; Route Handlers phục vụ auth, PWA, SSE, cron và Facebook ingest. Prisma đi qua PostgreSQL adapter; các trường PostGIS và một số thao tác locking/unnest dùng raw SQL.
 
 ### Architectural Style
 
-Monolith theo feature, triển khai web Node/Next.js; không có bằng chứng về microservice boundaries hay deployment hoàn chỉnh. `src/app/` ghép route/layout, `src/features/` chứa nghiệp vụ theo miền, `src/lib/` chứa hạ tầng dùng chung, `prisma/` là schema và migration.
+- Kiến trúc: full-stack modular monolith, tổ chức theo feature dưới `src/features/`.
+- Request/UI: Next.js 16 App Router với React Server Components và client components tại biên tương tác.
+- Persistence: Prisma 7 + PostgreSQL 16/PostGIS 3.4.
+- Identity: Auth.js JWT session, Google OAuth hoặc credentials; quyền admin được kiểm tra tại server qua `requireAdmin()`.
 
 ### Component Relationships
 
 ```mermaid
 flowchart LR
-  Browser["Trình duyệt"]
-  App["Next.js App Router"]
-  UI["Feature UI"]
-  Actions["Server Actions"]
-  Routes["HTTP Route Handlers"]
-  Queries["Feature queries"]
-  Prisma["Prisma 7"]
-  DB[("PostgreSQL + PostGIS")]
-  Integrations["Google / Supabase / Resend / Web Push / crawler"]
+  Browser[Browser / PWA]
+  App[Next.js App Router]
+  Actions[Server Actions]
+  Routes[Route Handlers]
+  Features[Feature Modules]
+  Prisma[Prisma + PG Adapter]
+  DB[(PostgreSQL + PostGIS)]
+  External[Google / Gemini / Resend / Supabase / Web Push / Crawler]
+
   Browser --> App
-  App --> UI
-  UI --> Actions
-  App --> Queries
-  Browser --> Routes
-  Routes --> Prisma
-  Actions --> Prisma
-  Queries --> Prisma
+  App --> Actions
+  App --> Routes
+  Actions --> Features
+  Routes --> Features
+  Features --> Prisma
   Prisma --> DB
-  Actions --> Integrations
-  Routes --> Integrations
+  Routes --> External
+  Features --> External
 ```
 
-Diễn giải: UI trình duyệt dùng page, Server Action hoặc Route Handler; truy vấn và ghi dữ liệu qua feature layer/Prisma tới PostgreSQL/PostGIS. Tích hợp ngoài chỉ được gọi từ server.
+Fallback văn bản: trình duyệt gọi App Router; route/page chuyển xử lý sang Server Action hoặc Route Handler; feature module kiểm tra session/schema rồi dùng Prisma/PostGIS hoặc tích hợp ngoài.
 
 ### Data Flow
 
-Trang App Router lấy session và dữ liệu từ query module rồi render dữ liệu/props; client component gọi Server Action cho thay đổi nghiệp vụ. Route Handlers nhận HTTP tích hợp riêng (auth, cron, ingest, SSE, PWA). Prisma schema mô tả quan hệ, còn raw SQL xử lý geography/PostGIS và một số thao tác khóa/transaction.
-
-Các miền chính: auth/user; Team/TeamMember; Match/MatchRequest/MatchSquadMember; Field; PlayerStat/MVP; Tournament/participants/players; Notification/WebPushSubscription. Trạng thái match và tournament được lưu trong enum. Field và Match có dữ liệu địa lý; Match giữ snapshot khu vực/vị trí để tương thích dữ liệu cũ.
+Đầu vào UI/API được Zod parse trước khi mutation. Server Action/query gọi `src/lib/db.ts`; transaction bảo vệ các thao tác nhiều bước như tạo team + owner member, ghép request, và lock Field trước khi snapshot vào Match. `revalidatePath` làm mới page sau mutation. Dữ liệu địa lý `geography(Point,4326)` dùng SQL thô khi Prisma không hỗ trợ.
 
 ### Key Design Decisions
 
-- Tổ chức theo feature (`auth`, `fields`, `matches`, `notifications`, `pwa`, `teams`, `tournaments`), không tách service triển khai.
-- Dùng server-side session guard, Zod ở biên form/action/API và Prisma transaction; field search/attachment dùng một số SQL PostGIS trực tiếp.
-- Match public và private có UI/đường truy vấn khác nhau; server-rendered layout/page xác định bề mặt, client tabs/dialogs vận hành tương tác.
-- Field lifecycle `PENDING/VERIFIED/HIDDEN`, trường `normalized_name`, preflight/benchmark/explain/rollback scripts hỗ trợ migration và hiệu năng; các script CI có kiểm tra tương thích.
-- Changelog crawler giữ batch tối đa 50 và xử lý lỗi theo item; cặp source platform/external id là khóa idempotency.
-- Xét phương án microservices: không chọn vì mã và dữ liệu cùng ứng dụng/package, chưa thấy boundary/deployment độc lập. Xét REST cho mọi nghiệp vụ: dùng server actions nội bộ thay vì endpoint REST bổ sung; HTTP route handlers dành cho tích hợp ngoài.
+- `Field` có identity chuẩn hóa duy nhất và trạng thái lifecycle thay vì tạo trùng qua form trận đấu.
+- Public field search chỉ trả DTO tối thiểu và loại `HIDDEN`; quản trị sân phải dùng query riêng.
+- Giữ snapshot `Match.area`, `location`, và `fieldAtCreationStatus` để trận không đổi khi dữ liệu sân sau đó thay đổi.
+- UI không phải là ranh giới bảo mật: menu ẩn theo role chỉ hỗ trợ trải nghiệm; page/action vẫn phải dùng `requireAdmin()`.
 
 ### Improvement Opportunities
 
-- Kiểm tra riêng ranh giới truy cập của fallback `getMatchByIdForVoteLink`: page và layout gọi sau `getMatchById`, trong khi tên hàm và route MVP vote có thể làm người đọc hiểu phạm vi khác nhau. Đây là điểm cần review, không phải kết luận lỗ hổng.
-- Đồng bộ `DESIGN.md` với component: một số UI feature còn literal màu/gradient; xem `match-filters.tsx`, `matches-hero-banner.tsx` và prototype HTML.
-- Bổ sung coverage cho các feature ngoài tập coverage hiện được cấu hình; đánh giá độ phức tạp của `match-squad-panel.tsx` và `mvp-vote-panel.tsx`.
-- Workflow CI có quality/integration/build, nhưng deploy-staging và deploy-production hiện dừng có chủ ý vì chưa chọn hosting provider.
+- Đồng nhất kiểm tra admin nhạy cảm bằng DB re-check như luồng đọc tournament để giảm rủi ro role stale trong JWT.
+- Tạo lớp action/query riêng cho admin Field, không mở rộng public combobox query.
+- Chuẩn hóa logging/typed errors cho các feature lớn; hiện chỉ Field có observability riêng.
 
 ## Interaction Diagrams
 
-### Từ trang đội tới chi tiết trận
+### Đăng nhập admin và truy cập tab sân
 
 ```mermaid
 sequenceDiagram
-  actor Viewer as Thành viên
-  participant TeamPage as Team App Router
-  participant TeamQuery as Team queries
-  participant TeamUI as TeamDetailTabs và TeamMatchesPanel
-  participant MatchPage as Match layout và page
-  participant MatchQuery as Match queries
-  participant Store as Prisma và PostgreSQL
-  Viewer->>TeamPage: Mở /teams/id
-  TeamPage->>TeamQuery: Lấy đội, kèo, thành viên, standings
-  TeamQuery->>Store: Đọc theo teamId và viewer
-  Store-->>TeamQuery: Dữ liệu đội và trận
-  TeamQuery-->>TeamPage: DTO cho trang
-  TeamPage-->>TeamUI: Render các tab và thẻ trận
-  Viewer->>TeamUI: Chọn link /matches/id
-  TeamUI->>MatchPage: Điều hướng chi tiết
-  MatchPage->>MatchQuery: getMatchById(id, viewerId)
-  MatchQuery->>Store: Đọc trận và quan hệ
-  Store-->>MatchQuery: Match hoặc không có quyền
-  MatchPage->>MatchQuery: Fallback getMatchByIdForVoteLink khi query đầu không trả kết quả
-  MatchPage-->>Viewer: Public detail hoặc private scoreboard/tabs
+  actor Admin
+  participant Browser
+  participant Header as Header/Menu
+  participant Auth as Auth.js Session
+  participant FieldsPage as Fields Admin Page
+  participant Query as Admin Field Query
+  participant DB as PostgreSQL
+
+  Admin->>Browser: Đăng nhập
+  Browser->>Auth: Credentials hoặc Google callback
+  Auth->>DB: Xác thực / load User.role
+  DB-->>Auth: User role ADMIN
+  Auth-->>Browser: JWT session chứa role
+  Browser->>Header: Render global navigation
+  Header-->>Admin: Hiển tab Quản lý sân
+  Admin->>FieldsPage: Mở /fields
+  FieldsPage->>Auth: requireAdmin()
+  Auth-->>FieldsPage: ADMIN hợp lệ
+  FieldsPage->>Query: listFieldsForAdmin()
+  Query->>DB: SELECT lifecycle fields
+  DB-->>FieldsPage: Danh sách sân quản trị
+  FieldsPage-->>Admin: Hiển thị danh sách
 ```
 
-Diễn giải: `TeamLayout`/`TeamDetailPage` gọi query đội; trang truyền `upcoming`, `matches`, thành viên và standings sang `TeamDetailTabs`. `TeamMatchesPanel` dẫn tới `/matches/[id]`; `MatchLayout` và `MatchDetailPage` cùng tải match, rồi public render `PublicMatchDetailView`, private render scoreboard và `MatchDetailTabs`. Fallback được nêu đúng theo mã; cần xác minh chính sách quyền riêng tư ở luồng đó.
+Fallback văn bản: tab chỉ hiển cho session admin; route và query/action vẫn độc lập kiểm tra admin trước khi đọc hoặc đổi dữ liệu.
 
-### Ghi nhận kết quả qua Server Action
+### Admin cập nhật sân và ảnh hưởng kèo tương lai
 
 ```mermaid
 sequenceDiagram
-  actor Manager as Chủ đội hoặc thành viên có quyền
-  participant Dialog as UpdateMatchResultDialog
-  participant Action as updateMatchResult
-  participant Schema as Zod match schemas
-  participant DB as Prisma transaction
-  participant Page as Match detail
-  Manager->>Dialog: Nhập tỷ số và thống kê
-  Dialog->>Action: Submit FormData
-  Action->>Schema: Parse và validate
-  Schema-->>Action: Dữ liệu hợp lệ hoặc field errors
-  Action->>DB: Kiểm tra quyền, ghi trạng thái và PlayerStat
-  DB-->>Action: Kết quả ghi dữ liệu
-  Action-->>Dialog: State thành công hoặc lỗi
-  Dialog->>Page: Revalidate/refresh sau khi lưu
+  actor Admin
+  participant Page as Admin Field UI
+  participant Action as Field Server Action
+  participant Schema as Zod Schema
+  participant Session as requireAdmin
+  participant Tx as Prisma / PostGIS Transaction
+  participant DB as PostgreSQL
+  participant Match as Match Creation
+
+  Admin->>Page: Sửa sân hoặc đổi trạng thái
+  Page->>Action: Submit FormData
+  Action->>Session: Xác thực ADMIN
+  Action->>Schema: Parse và validate input
+  Schema-->>Action: Field input hợp lệ
+  Action->>Tx: Transaction update/create
+  Tx->>DB: Normalize name, giữ unique, lưu address/type/status/location
+  DB-->>Tx: Commit
+  Action-->>Page: ok, revalidate /fields
+  Match->>DB: Chọn sân ở lần tạo kèo sau
+  DB-->>Match: Chỉ PENDING/VERIFIED; snapshot name/location/status
+  Match-->>DB: Tạo Match với snapshot độc lập
 ```
 
-Diễn giải: `UpdateMatchResultDialog` gửi dữ liệu tới `updateMatchResult`; action xác thực, kiểm tra quyền và ghi thay đổi bằng transaction, sau đó UI hiển thị lỗi hoặc làm mới chi tiết.
+Fallback văn bản: admin submit đi qua authorization và Zod; transaction cập nhật Field; public Match attachment chỉ chọn sân khả dụng và lưu snapshot tại thời điểm tạo, không thay đổi snapshot khi admin sửa sân sau đó.

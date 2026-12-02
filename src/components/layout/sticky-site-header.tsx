@@ -13,7 +13,7 @@ export async function StickySiteHeader() {
       <div className="mx-auto w-full max-w-screen-xl px-0 pt-0">
         <div className="flex items-center justify-between gap-2 rounded-b-[1.8rem] bg-surface px-3 py-2.5 shadow-[0_10px_28px_rgba(42,6,52,0.12)] ring-1 ring-line/70">
           <div className="flex min-w-0 items-center gap-2">
-            <HeaderHamburgerMenu />
+            <HeaderHamburgerMenu isAdmin={user?.role === "ADMIN"} />
 
             <Link href="/matches" className="flex min-w-0 items-center gap-0">
               <Image
