@@ -309,6 +309,8 @@ model Match {
   // away = đội khách (resolve từ request ACCEPTED). Nullable: chưa đá / chưa chốt.
   homeScore             Int?                                   @map("home_score")
   awayScore             Int?                                   @map("away_score")
+  // Chi tiết từng bàn/kiến tạo để form sửa kết quả có thể prefill chính xác.
+  goalEvents            Json?                                  @map("goal_events")
   // Trận team tự tạo (matchType FIND_OPPONENT từ team detail): tên đối thủ nhập tay
   // (chưa có team thật). Nullable: chỉ dùng cho trận do team tạo có đối thủ tự do.
   opponentName          String?                                @map("opponent_name")

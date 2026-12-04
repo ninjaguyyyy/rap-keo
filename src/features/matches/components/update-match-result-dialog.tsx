@@ -26,17 +26,35 @@ import {
 import { updateMatchResult } from "../actions";
 import type { UpdateMatchResultState } from "../schemas";
 import type { MatchDetail } from "../queries";
+import {
+  parseMatchGoalEvents,
+  reconstructGoalRows,
+} from "../goal-events";
 
 const initialState: UpdateMatchResultState = {};
 
 type ScorerRow = { scorerId: string; assistId: string };
 type SaveRow = { userId: string; count: string };
 
-// Reconstruct scorer rows từ playerStats hiện tại (prefill edit mode):
-// Không prefill scorer — logic reconstruct cặp scorer-assist không chính xác từ
-// aggregate (DB chỉ lưu goals/assists count, không lưu cặp). User nhập lại khi sửa.
-function initialScorers(): ScorerRow[] {
-  return [];
+function initialScorers(match: MatchDetail): ScorerRow[] {
+  const events = parseMatchGoalEvents(match.goalEvents);
+  if (events) {
+    return events
+      .filter((event) => event.scorerUserId)
+      .map((event) => ({
+        scorerId: event.scorerUserId!,
+        assistId: event.assistUserId ?? "",
+      }));
+  }
+
+  return reconstructGoalRows(
+    match.playerStats,
+    () => "home" as const,
+    (stat) => stat.userId ?? "",
+    (stat) => stat.userId ?? "",
+  )
+    .filter((row) => row.scorerKey)
+    .map((row) => ({ scorerId: row.scorerKey, assistId: row.assistKey }));
 }
 
 function initialSaves(match: MatchDetail): SaveRow[] {
@@ -66,7 +84,7 @@ export function UpdateMatchResultDialog({
   const [awayScore, setAwayScore] = useState<string>(
     match.awayScore?.toString() ?? "0",
   );
-  const [scorers, setScorers] = useState<ScorerRow[]>(() => initialScorers());
+  const [scorers, setScorers] = useState<ScorerRow[]>(() => initialScorers(match));
   const [saves, setSaves] = useState<SaveRow[]>(() => initialSaves(match));
   const memberItems = members.map((member) => ({
     value: member.userId,
@@ -81,6 +99,16 @@ export function UpdateMatchResultDialog({
     }
   }, [state]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen) {
+      setHomeScore(match.homeScore?.toString() ?? "0");
+      setAwayScore(match.awayScore?.toString() ?? "0");
+      setScorers(initialScorers(match));
+      setSaves(initialSaves(match));
+    }
+    setOpen(nextOpen);
+  }
 
   function addScorer() {
     setScorers((prev) => [...prev, { scorerId: "", assistId: "" }]);
@@ -106,7 +134,7 @@ export function UpdateMatchResultDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <svg
           width="14"

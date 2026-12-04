@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +14,12 @@ import {
   skillTierLabels,
 } from "@/features/matches/labels";
 import { resolveMatchVenueLabel } from "@/features/matches/venue-label";
+import {
+  buildTeamDetailTabHref,
+  normalizeTeamDetailTab,
+  TEAM_DETAIL_TABS,
+  type TeamDetailTab,
+} from "@/features/teams/team-detail-tabs";
 import type {
   TeamDetail,
   TeamMatchItem,
@@ -29,15 +35,6 @@ import { TeamLogo } from "./team-logo";
 import { TeamMatchesPanel } from "./team-matches-panel";
 import { TeamPlayerStandingsCard } from "./team-player-standings-card";
 
-type TabId = "overview" | "squad" | "matches" | "table";
-
-const TABS: { id: TabId; label: string }[] = [
-  { id: "overview", label: "Tổng quan" },
-  { id: "table", label: "BXH cầu thủ" },
-  { id: "squad", label: "Đội hình" },
-  { id: "matches", label: "Trận đấu" },
-];
-
 export function TeamDetailTabs({
   team,
   canManage,
@@ -46,9 +43,11 @@ export function TeamDetailTabs({
   upcoming,
   members,
   playerStandings,
+  initialTab = "overview",
 }: {
   team: TeamDetail;
   canManage: boolean;
+  initialTab?: TeamDetailTab;
   nextMatch: TeamMatchItem | null;
   matches: TeamRecentMatch[];
   upcoming: TeamMatchItem[];
@@ -56,6 +55,9 @@ export function TeamDetailTabs({
   playerStandings: TeamPlayerStandingRow[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentQuery = useMemo(() => searchParams.toString(), [searchParams]);
   const [formMode, setFormMode] = useState<"previous" | "upcoming">(
     "previous",
   );
@@ -63,10 +65,24 @@ export function TeamDetailTabs({
   const formMatches =
     formMode === "previous" ? recentMatches : upcoming.slice(0, 5);
 
+  function handleTabChange(nextValue: string) {
+    const nextTab = normalizeTeamDetailTab(nextValue);
+    if (nextTab === initialTab) return;
+
+    router.push(
+      buildTeamDetailTabHref(pathname, currentQuery, nextTab),
+      { scroll: false },
+    );
+  }
+
   return (
-    <Tabs defaultValue="overview" className="mt-3 gap-6">
+    <Tabs
+      value={initialTab}
+      onValueChange={handleTabChange}
+      className="mt-3 gap-6"
+    >
       <TabsList className="gap-7 border-b-0 px-1">
-        {TABS.map(({ id, label }) => (
+        {TEAM_DETAIL_TABS.map(({ id, label }) => (
           <TabsTab
             key={id}
             value={id}

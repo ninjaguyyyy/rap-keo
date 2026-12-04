@@ -9,6 +9,7 @@ import {
   getTeamPlayerStandings,
 } from "@/features/teams/queries";
 import { TeamDetailTabs } from "@/features/teams/components/team-detail-tabs";
+import { normalizeTeamDetailTab } from "@/features/teams/team-detail-tabs";
 
 // Trang chi tiết đội /teams/[id]. Header (ảnh bìa + crest + tên) render ở layout;
 // page chỉ render nội dung = các tabs. Quyền xem đã enforce ở layout (getTeamById
@@ -16,10 +17,14 @@ import { TeamDetailTabs } from "@/features/teams/components/team-detail-tabs";
 // defense-in-depth (page có thể render độc lập).
 export default async function TeamDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
 }) {
   const { id } = await params;
+  const tabSearchParams = await searchParams;
+  const initialTab = normalizeTeamDetailTab(tabSearchParams.tab);
   const user = await getCurrentUser();
   if (!user) {
     redirect(`/login?callbackUrl=/teams/${id}`);
@@ -49,6 +54,7 @@ export default async function TeamDetailPage({
       matches={matches}
       members={members}
       playerStandings={playerStandings}
+      initialTab={initialTab}
     />
   );
 }

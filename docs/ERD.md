@@ -69,6 +69,7 @@
 - source_phone (string, nullable)            -- SĐT liên hệ crawl từ payload/raw text
 - source_team_name (string, nullable)        -- tên đội resolve từ normalized/raw/poster
 - source_team_name_source (enum, nullable: NORMALIZED, RAW_TEXT, POSTER_NAME)
+- goal_events (jsonb, nullable) -- chi tiết từng bàn/kiến tạo để chỉnh sửa kết quả chính xác
 - source_posted_at (timestamp, nullable)
 - source_scraped_at (timestamp, nullable)
 - match_type (enum: FIND_OPPONENT, NEED_PLAYERS, INTERNAL)

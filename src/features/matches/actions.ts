@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { InternalSquadSide } from "@/generated/prisma/enums";
 import { requireUser, requireAdmin } from "@/lib/session";
 import { buildBalancedInternalTeamSides } from "./internal-squad-balance";
+import type { MatchGoalEvent } from "./goal-events";
 import {
   updateMatchNeededPlayersSchema,
   swapInternalSquadSidesSchema,
@@ -678,12 +679,20 @@ export async function updateMatchResult(
     statsByUser.get(save.userId)!.saves += save.count;
   }
 
+  const goalEvents: MatchGoalEvent[] = parsed.data.scorers.map((scorer) => ({
+    scorerUserId: scorer.scorerId,
+    scorerParticipantPlayerId: null,
+    assistUserId: scorer.assistId ?? null,
+    assistParticipantPlayerId: null,
+    side: "home",
+  }));
+
   try {
     await db.$transaction(async (tx) => {
-      // 1. Cập nhật tỷ số + status COMPLETED.
+      // 1. Cập nhật tỷ số, status và chi tiết bàn thắng trong cùng transaction.
       await tx.match.update({
         where: { id: matchId },
-        data: { homeScore, awayScore, status: "COMPLETED" },
+        data: { homeScore, awayScore, status: "COMPLETED", goalEvents },
       });
       // 2. Xóa PlayerStat cũ của match (replace toàn bộ).
       await tx.playerStat.deleteMany({ where: { matchId, teamId: match.teamId! } });

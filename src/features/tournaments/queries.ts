@@ -110,7 +110,15 @@ export async function listTournamentMatches(tournamentId: string) {
     where: { tournamentId },
     include: {
       field: { select: { id: true, name: true, address: true } },
-      playerStats: { select: { userId: true, goals: true, assists: true } },
+      playerStats: {
+        select: {
+          userId: true,
+          participantPlayerId: true,
+          participantId: true,
+          goals: true,
+          assists: true,
+        },
+      },
     },
   });
   // Sort: round asc (null sau cùng), rồi createdAt asc.

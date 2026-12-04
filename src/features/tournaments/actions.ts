@@ -22,6 +22,7 @@ import {
 import { uploadTournamentBanner, deleteTournamentBanner } from "@/lib/supabase-storage";
 import { generateRoundRobinPairs } from "./round-robin";
 import { slugify } from "@/lib/slugify";
+import type { MatchGoalEvent } from "../matches/goal-events";
 
 // Giới hạn upload banner giải: MIME + dung lượng (5MB).
 const BANNER_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -1135,14 +1136,20 @@ export async function updateTournamentMatch(
     existing[field] += 1;
     statsByKey.set(statKey, existing);
   };
-  for (const s of parsedScorers) {
-    const scorer = resolvePlayer(s.scorerKey, s.side)!;
-    upsertStat(scorer, s.side, "goals");
-    if (s.assistKey) {
-      const assist = resolvePlayer(s.assistKey, s.side)!;
-      upsertStat(assist, s.side, "assists");
-    }
-  }
+  const goalEvents: MatchGoalEvent[] = parsedScorers.map((goal) => {
+    const scorer = resolvePlayer(goal.scorerKey, goal.side)!;
+    const assist = goal.assistKey ? resolvePlayer(goal.assistKey, goal.side)! : null;
+    upsertStat(scorer, goal.side, "goals");
+    if (assist) upsertStat(assist, goal.side, "assists");
+
+    return {
+      scorerUserId: scorer.userId,
+      scorerParticipantPlayerId: scorer.participantPlayerId,
+      assistUserId: assist?.userId ?? null,
+      assistParticipantPlayerId: assist?.participantPlayerId ?? null,
+      side: goal.side,
+    };
+  });
 
   const playDate = parseTournamentPlayTime(playTime);
   const data: Record<string, unknown> = {
@@ -1150,6 +1157,7 @@ export async function updateTournamentMatch(
     homeScore: hasScore ? homeScore : null,
     awayScore: hasScore ? awayScore : null,
     status: hasScore ? "COMPLETED" : "OPEN",
+    goalEvents,
   };
   // playTime rỗng -> xóa giờ đá (mảng rỗng). Có -> set [playDate].
   data.playTimes = playDate ? [playDate] : [];

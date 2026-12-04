@@ -26,6 +26,11 @@ import {
 import { updateTournamentMatch } from "../actions";
 import type { UpdateTournamentMatchState } from "../schemas";
 import type { TournamentMatchItem, TournamentPlayerItem } from "../queries";
+import {
+  getGoalPlayerKey,
+  parseMatchGoalEvents,
+  reconstructGoalRows,
+} from "@/features/matches/goal-events";
 
 const initialState: UpdateTournamentMatchState = {};
 
@@ -48,6 +53,45 @@ function getPlayerKey(player: TournamentPlayerItem): string {
 function getPlayerLabel(player: TournamentPlayerItem): string {
   const prefix = player.jerseyNumber != null ? `${player.jerseyNumber}. ` : "";
   return `${prefix}${player.displayName}`;
+}
+
+function initialScorerRows(
+  match: TournamentMatchItem,
+  homeParticipantId: string,
+  awayParticipantId: string,
+  participants: ParticipantOption[],
+): ScorerRow[] {
+  const events = parseMatchGoalEvents(match.goalEvents);
+  if (events) {
+    return events.map((event) => ({
+      scorerKey: getGoalPlayerKey(event, "scorer"),
+      assistKey: getGoalPlayerKey(event, "assist"),
+      side: event.side,
+    }));
+  }
+
+  const sideFor = (stat: { participantId?: string | null; userId: string | null }) => {
+    if (stat.participantId === homeParticipantId) return "home" as const;
+    if (stat.participantId === awayParticipantId) return "away" as const;
+    if (
+      stat.userId &&
+      participants
+        .find((participant) => participant.id === homeParticipantId)
+        ?.players.some((player) => player.userId === stat.userId)
+    ) {
+      return "home" as const;
+    }
+    return "away" as const;
+  };
+
+  return reconstructGoalRows(
+    match.playerStats,
+    sideFor,
+    (stat) =>
+      stat.userId ? `u:${stat.userId}` : stat.participantPlayerId ? `p:${stat.participantPlayerId}` : "",
+    (stat) =>
+      stat.userId ? `u:${stat.userId}` : stat.participantPlayerId ? `p:${stat.participantPlayerId}` : "",
+  );
 }
 
 // Date -> "YYYY-MM-DDTHH:mm" theo giờ VN (UTC+7) cho <input datetime-local>.
@@ -98,34 +142,28 @@ export function EditTournamentMatchDialog({
   const [area, setArea] = useState<string>(initArea);
   const [homeScore, setHomeScore] = useState<string>(initHomeScore);
   const [awayScore, setAwayScore] = useState<string>(initAwayScore);
-  // Danh sách bàn — khởi tạo rỗng (không prefill từ playerStats vì DB chỉ lưu
-  // aggregate goals/assists, không lưu cặp scorer-assist). User nhập lại khi sửa.
-  const [scorers, setScorers] = useState<ScorerRow[]>([]);
+  const [scorers, setScorers] = useState<ScorerRow[]>(() =>
+    initialScorerRows(match, initialHomeId, initialAwayId, participants),
+  );
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (open) {
+    if (state.ok) setOpen(false);
+  }, [state]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen) {
       setHomeId(initialHomeId);
       setAwayId(initialAwayId);
       setPlayTime(initPlayTime);
       setArea(initArea);
       setHomeScore(initHomeScore);
       setAwayScore(initAwayScore);
-      setScorers([]);
+      setScorers(initialScorerRows(match, initialHomeId, initialAwayId, participants));
     }
-  }, [
-    open,
-    initialHomeId,
-    initialAwayId,
-    initPlayTime,
-    initArea,
-    initHomeScore,
-    initAwayScore,
-  ]);
-  useEffect(() => {
-    if (state.ok) setOpen(false);
-  }, [state]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+    setOpen(nextOpen);
+  }
 
   const isCompleted = match.status === "COMPLETED";
   const homeLabel =
@@ -266,7 +304,7 @@ export function EditTournamentMatchDialog({
   const awayScorers = scorers.filter((s) => s.side === "away");
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <svg
           width="14"

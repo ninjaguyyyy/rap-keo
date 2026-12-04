@@ -1,9 +1,20 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamDetail, TeamMatchItem } from "../queries";
+import { normalizeTeamDetailTab } from "../team-detail-tabs";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const navigationMocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  pathname: "/teams/team-1",
+  search: "",
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: navigationMocks.push }),
+  usePathname: () => navigationMocks.pathname,
+  useSearchParams: () => new URLSearchParams(navigationMocks.search),
+}));
 vi.mock("./edit-team-dialog", () => ({ EditTeamDialog: () => null }));
 vi.mock("./edit-team-social-links-dialog", () => ({ EditTeamSocialLinksDialog: () => null }));
 vi.mock("./delete-team-button", () => ({ DeleteTeamButton: () => null }));
@@ -12,6 +23,12 @@ vi.mock("./team-matches-panel", () => ({ TeamMatchesPanel: () => null }));
 vi.mock("./team-player-standings-card", () => ({ TeamPlayerStandingsCard: () => null }));
 
 import { TeamDetailTabs } from "./team-detail-tabs";
+
+beforeEach(() => {
+  navigationMocks.push.mockReset();
+  navigationMocks.pathname = "/teams/team-1";
+  navigationMocks.search = "";
+});
 
 const team: TeamDetail = {
   id: "team-1",
@@ -59,6 +76,7 @@ function match(id: string, opponentLogo: string | null): TeamMatchItem {
     }],
     homeScore: 2,
     awayScore: 1,
+    goalEvents: null,
     opponentName: null,
     sideAName: null,
     sideBName: null,
@@ -83,6 +101,114 @@ function formLogoContainers() {
   if (!card) throw new Error("Team Form card not found");
   return Array.from(card.querySelectorAll("img"), (image) => image.parentElement);
 }
+
+function teamTabs(initialTab: "overview" | "table" | "squad" | "matches" = "overview") {
+  return (
+    <TeamDetailTabs
+      team={team}
+      canManage={false}
+      nextMatch={null}
+      matches={[]}
+      upcoming={[]}
+      members={[]}
+      playerStandings={[]}
+      initialTab={initialTab}
+    />
+  );
+}
+
+describe("Team detail tab URLs", () => {
+  it("pushes a table tab URL without scrolling the page", async () => {
+    const user = userEvent.setup();
+    render(teamTabs());
+
+    await user.click(screen.getByRole("tab", { name: "BXH cầu thủ" }));
+
+    expect(navigationMocks.push).toHaveBeenCalledWith(
+      "/teams/team-1?tab=table",
+      { scroll: false },
+    );
+  });
+
+  it("pushes squad and matches URLs and removes tab for overview", async () => {
+    const user = userEvent.setup();
+    const view = render(teamTabs());
+
+    await user.click(screen.getByRole("tab", { name: "Đội hình" }));
+    await user.click(screen.getByRole("tab", { name: "Trận đấu" }));
+    expect(navigationMocks.push).toHaveBeenNthCalledWith(
+      1,
+      "/teams/team-1?tab=squad",
+      { scroll: false },
+    );
+    expect(navigationMocks.push).toHaveBeenNthCalledWith(
+      2,
+      "/teams/team-1?tab=matches",
+      { scroll: false },
+    );
+
+    navigationMocks.search = "tab=squad";
+    view.rerender(teamTabs("squad"));
+    await user.click(screen.getByRole("tab", { name: "Tổng quan" }));
+    expect(navigationMocks.push).toHaveBeenLastCalledWith(
+      "/teams/team-1",
+      { scroll: false },
+    );
+  });
+
+  it("preserves unrelated query parameters while changing tabs", async () => {
+    const user = userEvent.setup();
+    navigationMocks.search = "filter=live&page=2";
+    render(teamTabs());
+
+    await user.click(screen.getByRole("tab", { name: "Đội hình" }));
+
+    expect(navigationMocks.push).toHaveBeenCalledWith(
+      "/teams/team-1?filter=live&page=2&tab=squad",
+      { scroll: false },
+    );
+  });
+
+  it("does not navigate when the active tab is selected again", async () => {
+    const user = userEvent.setup();
+    navigationMocks.search = "tab=matches";
+    render(teamTabs("matches"));
+
+    await user.click(screen.getByRole("tab", { name: "Trận đấu" }));
+
+    expect(navigationMocks.push).not.toHaveBeenCalled();
+  });
+
+  it("selects a valid initial tab and follows rerenders for Back and Forward", () => {
+    const view = render(teamTabs("table"));
+    expect(screen.getByRole("tab", { name: "BXH cầu thủ" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    navigationMocks.search = "tab=squad";
+    view.rerender(teamTabs("squad"));
+    expect(screen.getByRole("tab", { name: "Đội hình" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    navigationMocks.search = "tab=table";
+    view.rerender(teamTabs("table"));
+    expect(screen.getByRole("tab", { name: "BXH cầu thủ" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("normalizes missing, empty, and invalid tab inputs to overview", () => {
+    expect(normalizeTeamDetailTab(undefined)).toBe("overview");
+    expect(normalizeTeamDetailTab([])).toBe("overview");
+    expect(normalizeTeamDetailTab("unknown")).toBe("overview");
+    expect(normalizeTeamDetailTab(["table", "matches"])).toBe("table");
+    expect(normalizeTeamDetailTab("squad")).toBe("squad");
+  });
+});
 
 describe("Team Form logos", () => {
   it("uses the requested toggle background without shadows in either mode", async () => {
