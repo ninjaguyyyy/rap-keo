@@ -2,30 +2,36 @@
 
 ## Run Record
 
-- Date: 2026-12-01
-- Commit: ec05937ffb9cfd15d4105df5cf136408b1388cbb
+- Date: 2026-12-04T14:13:21.910+07:00
+- Commit: d5cc816efc1c095ea4828832362ee512d88cd964
+
+## Ghi chú lần quét
+- Breadth: full rescan toàn repo theo snapshot path `./`.
+- Nguồn được đọc từ working tree hiện tại; đã phát hiện thay đổi chưa commit, nên fingerprint đại diện bytes tại thời điểm quét.
+- Không chạy test, build hoặc program của dự án.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: admin-field-management
-fingerprint: c5ad09980532002c4ce009ef62b5247fc8f1cb79
+intent: team-tab-urls
+fingerprint: da35211fa5ad1cd1bd497ac1510b78841f638d6b
 analyzed:
   paths:
     - ./
   components:
-    - App Shell
     - Authentication
-    - Fields
-    - Matches
     - Teams
+    - Matches
     - Tournaments
+    - Fields
     - Notifications
     - PWA
-    - Data & Integrations
+    - Shared UI and Layout
+    - Data and Persistence
+    - External Integrations
+    - Operational Scripts
 shallow:
-  paths:
-    - public/
+  paths: []
 ```

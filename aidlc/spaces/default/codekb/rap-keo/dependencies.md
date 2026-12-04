@@ -1,36 +1,45 @@
 # Dependencies
 
-## External Runtime Dependencies
+## External dependencies cốt lõi
+| Nhóm | Packages | Mục đích |
+|---|---|---|
+| Framework | `next`, `react`, `react-dom` | routing, RSC, UI runtime |
+| Data | `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg` | ORM, generated client, PostgreSQL adapter |
+| Auth | `next-auth`, `@auth/prisma-adapter`, `bcryptjs` | OAuth/credentials/session/password |
+| Validation | `zod`, `react-hook-form`, `@hookform/resolvers` | server/client validation và forms |
+| UI | `@base-ui/react`, `@radix-ui/react-slider`, `lucide-react`, `shadcn`, `cva`, `clsx`, `tailwind-merge` | components, icons, variants, class composition |
+| Integrations | `@supabase/supabase-js`, `resend`, `@google/genai`, `web-push` | storage, email, AI, push |
+| Utility | `server-only` | guard server modules không lọt client |
 
-| Dependency | Vai trò |
-|---|---|
-| `next`, `react`, `react-dom` | App shell, routing, SSR/RSC, client UI |
-| `next-auth`, `@auth/prisma-adapter` | JWT/Google/credentials authentication |
-| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | schema, generated client, PostgreSQL connection |
-| `zod`, `react-hook-form`, `@hookform/resolvers` | input/form validation |
-| `@base-ui/react`, Radix slider, shadcn, Lucide | accessible interaction and icons |
-| Tailwind 4, `tailwind-merge`, CVA, clsx | styling primitives |
-| `@supabase/supabase-js` | asset storage integration |
-| `resend` | transactional/OTP email |
-| `web-push`, `@types/web-push` | browser push notifications |
-| `@google/genai` | admin-only text-to-match parser |
-| `bcryptjs` | password and OTP hash/verify |
-| `server-only` | server boundary marking |
+## Dev dependencies
+TypeScript, ESLint/Next config, Tailwind/PostCSS, Vitest, V8 coverage, jsdom, Testing Library, user-event, tsx, dotenv, Node/React typings.
 
-## Internal Dependency Highlights
+## Dependency nội bộ theo feature
+- `Teams` → `Matches` labels/venue, `Fields` transaction/schema, shared UI, `lib/session`, DB, storage.
+- `Matches` → `Teams` members, `Fields`, PWA/notification, AI integration, DB.
+- `Tournaments` → `Teams` member/team picker, `Matches` projection/goal event/round-robin, `Fields`, storage.
+- `Fields` → DB raw query, schema/type/error/observability; được dùng từ match/team forms.
+- `Notifications` ↔ PWA/Web Push; notification action/query độc lập với feature match request producers.
+- `app` route/page/layout → feature queries/actions/components; feature code không phụ thuộc page.
+- Mọi backend business feature → `src/lib/db.ts` → generated Prisma client (không scan generated source chi tiết).
 
-- `App` phụ thuộc `features`; features phụ thuộc `src/lib`, generated Prisma types/client và shared UI.
-- Fields được Matches và Teams dùng cho venue schema, combobox, transaction lock và snapshot.
-- Matches được Teams/Tournaments dùng cho labels, match cards, action/result and fixture data.
-- Notifications được public match flow và global notification UI/SSE dùng.
-- `requireAdmin()` được Matches parsing, Tournaments approval và Notifications SSE dùng.
+## Dependency graph rút gọn
+```mermaid
+flowchart TD
+  App[App Router] --> Features[Feature modules]
+  Features --> Session[Auth/Session]
+  Features --> DB[Prisma DB]
+  Features --> Shared[Shared UI/lib]
+  Teams --> Matches
+  Teams --> Fields
+  Tournaments --> Teams
+  Tournaments --> Matches
+  Matches --> Fields
+  Features --> External[Supabase/Google/Resend/Web Push]
+  DB --> PostgreSQL[(PostgreSQL/PostGIS)]
+```
 
-## Data/Service Dependencies
-
-- PostgreSQL/PostGIS bắt buộc cho `Field`, `Match` và proximity/geography operations.
-- Google OAuth, Resend, Gemini, Supabase và VAPID đều cấu hình bằng environment variables; code xử lý nhiều trạng thái thiếu config.
-- Facebook crawler gọi internal ingest bằng bearer token và ghi Match dưới user ADMIN đầu tiên.
-
-## Intent Dependency Decision
-
-Tab quản lý sân không cần package mới hoặc schema change hiện có. Nên tái dùng Base UI/shadcn primitives, `src/features/fields/`, `requireAdmin()`, Prisma Field lifecycle và DESIGN tokens. Cần query/action mới riêng cho admin để không làm lộ DTO hoặc mở rộng trách nhiệm public combobox.
+## Tình trạng
+- Không phát hiện package workspace nội bộ khác; monorepo chỉ có một package app.
+- Circular dependency rõ ràng không được phát hiện trong static scan imports.
+- `src/generated/prisma` là generated dependency and được bỏ ngoài scan sâu.

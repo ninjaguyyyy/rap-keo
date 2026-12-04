@@ -1,35 +1,40 @@
 # Technology Stack
 
-## Runtime & Language
+## Runtime và framework
+- TypeScript 5, target ES2017, strict/noEmit, path alias `@/*`.
+- Node.js 22 trong CI; Next.js 16.2.9 App Router; React/React DOM 19.2.4.
+- pnpm workspace (cấu hình allowBuilds cho Prisma/Sharp/Gemini/esbuild).
 
-- TypeScript 5, strict mode, target ES2017/module ESNext.
-- Node.js 22 trong CI; pnpm 12.21.0 được khóa trong workflow.
-- Next.js 16.2.9 App Router và React 19.2.4.
+## UI
+- Tailwind CSS 4 qua `@tailwindcss/postcss`.
+- shadcn/ui schema `base-nova`, RSC + TSX, CSS variables.
+- Base UI React 1.6.0 cho primitives; `lucide-react` icons.
+- `react-hook-form` + `@hookform/resolvers` cho form, Zod 4 cho schema.
+- Font Google `Plus Jakarta Sans` và `Sora`.
+- Semantic tokens trong `src/app/globals.css`, source of truth UI là `DESIGN.md`.
 
-## Frontend
+## Backend/Data
+- Prisma 7.8 với PostgreSQL driver adapter.
+- PostgreSQL 16 + PostGIS 3.4 trong Docker/CI.
+- Prisma migrations; geography được ghi/đọc bằng raw SQL ở các trường cần.
+- Supabase Storage cho logo/cover/banner; Supabase DB URL được kỳ vọng cho runtime/migration.
 
-- Server Components, Client Components, Server Actions và Route Handlers.
-- Tailwind CSS 4 qua PostCSS.
-- Base UI + shadcn `base-nova` component foundation; Lucide icons.
-- Sora và Plus Jakarta Sans; semantic color/shape tokens trong `src/app/globals.css` theo `DESIGN.md`.
-- PWA manifest/service worker và Web Push.
+## Authentication/Security
+- NextAuth v5 beta với Prisma adapter, Google OAuth, credentials phone/password và JWT session.
+- bcryptjs cho password/OTP hash.
+- Middleware Edge bảo vệ route; action/query tự kiểm tra ownership/admin.
+- Zod validation tại form và API boundary.
 
-## Backend & Data
+## Integrations
+- `@google/genai` cho parse text thành match draft.
+- Resend cho email OTP.
+- `web-push` cho PWA notification.
+- GitHub Actions cho keep-alive và field quality pipeline.
 
-- Auth.js/next-auth 5 beta với JWT session; Google OAuth, credentials và Prisma adapter tùy chỉnh mapping.
-- Prisma 7.8 + `@prisma/adapter-pg`.
-- PostgreSQL 16 + PostGIS 3.4; unsupported geography được thao tác bằng raw SQL.
-- Zod 4.4 cho boundary validation; React Hook Form/resolvers có sẵn nhưng hiện form đa số dùng server action state.
+## Quality
+- ESLint 9 + Next TypeScript/core web vitals.
+- Vitest 5, jsdom, Testing Library, user-event, V8 coverage.
+- CI chạy lint, typecheck, coverage, integration, evidence scripts và Next build (nhưng không deploy hosting vì provider đang là blocker).
 
-## Integrations & Infrastructure
-
-- Supabase Storage: team/tournament assets.
-- Resend: OTP và email admin.
-- Google GenAI: parse text kèo chỉ dành admin.
-- `web-push`: subscription và notification delivery.
-- Docker Compose: local PostGIS trên cổng host 5433.
-- GitHub Actions: lint/typecheck/coverage/PostGIS evidence/build; staging/production deployment steps còn block vì chưa chọn hosting provider.
-
-## Test & Quality
-
-Vitest 5, jsdom, Testing Library, V8 coverage, ESLint 9, Next.js TypeScript/core-web-vitals config. CI có build candidate bất biến và môi trường approval cho production, nhưng deployment activation chưa hoàn thiện.
+## Phiên bản đáng lưu ý
+Phiên bản trong `package.json` dùng caret cho nhiều dependency. Next/React/ESLint Next được pin `16.2.9`/`19.2.4`; lockfile là nguồn quyết định exact resolution.

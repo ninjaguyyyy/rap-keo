@@ -1,16 +1,29 @@
-# Tổng Quan Nghiệp Vụ
+# Tổng quan nghiệp vụ
 
-Ráp Kèo là ứng dụng web mobile-first giúp cộng đồng bóng phủi tìm đối, tìm người, quản lý đội và tổ chức giải; sân bóng là dữ liệu dùng chung để gắn địa điểm vào kèo.
+## Mục đích
+Ráp Kèo là ứng dụng web mobile-first giúp cộng đồng bóng đá phủi thay thế việc đăng tin thủ công trên mạng xã hội bằng quy trình có cấu trúc: quản lý đội, tạo/tìm kèo, ghép đối, quản lý trận, thống kê cầu thủ, tổ chức giải và quản lý sân.
 
-## Khả Năng Chính
+## Người dùng và giá trị
+- **Đội trưởng**: lập đội, thêm cầu thủ, tạo trận/kèo, ghép đối, ghi kết quả và theo dõi phong độ.
+- **Cầu thủ/thành viên**: xem đội, trận đấu, đội hình, bảng thành tích và tham gia bình chọn MVP.
+- **Người tổ chức giải**: tạo giải vòng tròn, thêm đội/cầu thủ, sinh lịch, ghi kết quả và công bố bảng xếp hạng.
+- **Admin**: duyệt giải, quản lý vòng đời sân và dùng AI để phân tích bài đăng thành draft kèo.
+- **Crawler/hệ thống ngoài**: gửi bài Facebook qua API ingest idempotent.
 
-- Đăng ký/đăng nhập bằng số điện thoại và mật khẩu hoặc Google; vai trò `USER`/`ADMIN` nằm trong session JWT.
-- Quản lý đội, thành viên, lịch trận, tỷ số, cầu thủ và bảng thống kê.
-- Tạo, lọc, ghép và quản lý kèo; hỗ trợ trận ngoài, thiếu người và nội bộ.
-- Tổ chức giải round-robin, duyệt giải, thêm participant/player và cập nhật bảng xếp hạng.
-- Tìm sân đã tồn tại, xác định trạng thái `PENDING/VERIFIED/HIDDEN`, và snapshot sân vào trận trong transaction.
-- Thông báo trong app, SSE cho admin, web push, email OTP, Supabase asset storage và ingest kèo từ Facebook.
+## Chức năng cốt lõi
+1. Xác thực bằng Google OAuth hoặc số điện thoại/mật khẩu; quên mật khẩu qua OTP do admin nhận email.
+2. Hồ sơ đội, thành viên, ảnh đại diện/bìa, mạng xã hội và màu chủ đạo.
+3. Kèo với loại trận, loại sân, trình độ, nhiều khung giờ, địa điểm, nhu cầu tuyển người và trạng thái lifecycle.
+4. Yêu cầu ghép kèo, xác nhận/từ chối/hủy, đội hình trận và phân cân đối hai đội nội bộ.
+5. Ghi tỷ số, bàn thắng/kiến tạo/cản phá, đóng mở bình chọn MVP.
+6. Giải league vòng tròn một lượt, participant, lịch thi đấu, bảng điểm và leaderboard cầu thủ.
+7. Tìm sân theo tên chuẩn hóa; admin quản lý trạng thái `PENDING/VERIFIED/HIDDEN`.
+8. Thông báo trong app, SSE cho admin và Web Push cho PWA.
 
-## Ngữ Cảnh Intent
+## Quy trình nghiệp vụ chính
+- **Kèo**: `OPEN` → `MATCHED` → `CONFIRMED` → `COMPLETED`; có thể `CANCELLED`/`EXPIRED`.
+- **Giải**: `DRAFT` → `PENDING` → `APPROVED` → `COMPLETED`; có nhánh `REJECTED`/`CANCELLED`.
+- **Sân**: dữ liệu thưa `PENDING` có thể được bổ sung rồi chuyển `VERIFIED`; `HIDDEN` bị loại khỏi tìm kiếm người dùng.
 
-Intent yêu cầu bổ sung một tab quản lý sân sau khi admin đăng nhập. Hệ thống đã có `Field` lifecycle và quyền admin nền tảng, nhưng chưa có giao diện CRUD/lifecycle sân hoặc menu admin. Chi tiết kỹ thuật được sở hữu bởi `architecture.md`, `component-inventory.md`, và durable handoff trong intent.
+## Intent hiện tại
+Trang chi tiết đội có bốn tab: Tổng quan, BXH cầu thủ, Đội hình và Trận đấu. Hiện tab được giữ trong client state nội bộ với giá trị mặc định luôn là `overview`; URL chỉ còn `/teams/[id]`. Vì vậy browser history không đại diện tab và quay lại sẽ đưa người dùng về Tổng quan.

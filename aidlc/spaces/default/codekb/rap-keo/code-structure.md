@@ -1,29 +1,42 @@
-# Cấu Trúc Code
+# Cấu trúc mã nguồn
 
-## Tổ Chức Chính
+## Tổ chức chính
+- `src/app/`: Next.js App Router, route groups `(auth)`, `(main)`, `(match)`, `(team)`, `(tournament)` và route handlers dưới `api/`.
+- `src/features/auth/`: schema, action, forms và luồng quên mật khẩu.
+- `src/features/fields/`: tìm kiếm sân, transaction gắn sân vào trận, admin CRUD, observability và test migration/performance.
+- `src/features/matches/`: kèo, đội hình, kết quả, MVP vote, Facebook ingest, AI parser, labels/schema/query/action.
+- `src/features/teams/`: hồ sơ đội, member, detail tabs, player standings, match panel và server actions.
+- `src/features/tournaments/`: vòng đời giải, participant/player, fixture generation, standings và detail UI.
+- `src/features/notifications/`: query, read actions, presenter và notification UI/SSE.
+- `src/features/pwa/`: push schema và toggle subscription.
+- `src/components/ui/`: shadcn/Base UI primitives: button, card, input, dialog, tabs, select, popover, badge, textarea, label.
+- `src/components/layout/`: sticky header, menu và scroll behavior.
+- `src/lib/`: DB, auth/session, Supabase, email, Web Push, geo, slug và helpers.
+- `src/test/`: test setup và kiểm thử hygiene.
+- `prisma/`: schema và 36 migrations SQL.
+- `scripts/`: seed dữ liệu và các gate preflight/benchmark/explain/rollback cho field migration.
+- `docs/`: PRD, ERD và hợp đồng Facebook ingest.
+- `public/`: manifest, service worker, favicon, hình nền/logo và hình minh họa.
 
-- `src/app/`: App Router pages/layouts theo route group `(auth)`, `(main)`, `(match)`, `(team)`, `(tournament)` và 11 Route Handlers.
-- `src/features/`: bảy feature package: `auth`, `fields`, `matches`, `teams`, `tournaments`, `notifications`, `pwa`; mỗi feature có mix của actions, queries, schemas, types và components.
-- `src/components/ui/`: nền UI dùng Base UI/shadcn style; `src/components/layout/` chứa global header/menu và scroll helpers.
-- `src/lib/`: session/auth, Prisma singleton, email, Supabase, web push, geo, slug và helpers.
-- `prisma/`: schema và migration; PostGIS geography được thể hiện bằng `Unsupported` và raw SQL.
-- `scripts/`: seed và bốn script evidence/performance/migration/rollback cho Field lifecycle.
-- `src/test/`: setup và test kiểm tra loại bỏ mock HTML; test domain chủ yếu nằm co-located.
+## Phân loại
+- **Controller/Handler**: `src/app/api/**/route.ts`, Server Actions trong `features/**/actions.ts`.
+- **Service/UseCase**: match/tournament/team actions, vote, AI parser, field transaction.
+- **Repository/Query**: `queries.ts`, `admin-queries.ts`, Prisma access trong actions.
+- **Model/Schema**: `prisma/schema.prisma`, Zod schemas, DTO types.
+- **UI Component**: route pages/layouts, feature components và `components/ui/`.
+- **Middleware**: `src/middleware.ts` và `src/auth.config.ts`.
+- **Utility**: labels, projection, normalization, geo, slug, venue and goal helpers.
+- **Test**: 36 file `*.test.ts(x)`.
+- **Migration**: 36 migration directories.
+- **Static/Asset**: `public/**`, `globals.css`, `DESIGN.md`.
 
-## Phân Loại
+## Pattern ứng dụng
+- Zod được dùng tại boundary form/route/action.
+- `ReturnType<typeof query>` tạo type kết quả tránh DTO trùng lặp.
+- Server Components prefetch dữ liệu; client components nhận props đã được project để tránh rò identity không cần thiết.
+- Actions trả `{ ok, error, fieldErrors }` cho React form state.
+- `requireUser`/`requireAdmin` kết hợp authorization dữ liệu theo owner/member.
+- Shared forms/dialogs được dùng chung cho create/edit khi có thể.
 
-- Controller/Handler: App Router pages, Route Handlers, Server Actions.
-- Service/UseCase: action/transaction modules trong features, round-robin, MVP voting, ingest parser/resolver.
-- Repository/DAO: Prisma query modules trong `queries.ts` và `src/lib/db.ts`; chưa có repository abstraction.
-- Model/Schema: Prisma schema, `schemas.ts`, feature DTO/type files, NextAuth declaration.
-- Middleware: NextAuth Edge middleware và `src/auth.config.ts`.
-- Test: 31 file Vitest; hai integration-style suites PostGIS bỏ qua nếu thiếu DB URL.
-- Migration: 35 migration SQL directories.
-
-## Mẫu Code Chủ Đạo
-
-- Server Component gọi server-only query; mutation qua `useActionState`/form action hoặc direct Server Action.
-- Server Action parse `FormData`, validate bằng Zod, xác thực bằng `requireUser()`/`requireAdmin()`, kiểm tra owner/state, mutate qua Prisma, rồi `revalidatePath`.
-- Client interaction dùng component trong `src/components/ui/` và semantic token từ `globals.css`/`DESIGN.md`.
-- Field/Match dùng raw SQL có giới hạn rõ: pattern search, row lock, PostGIS conversion và snapshot.
-- Dependency direction đi từ `app` → feature actions/queries/components → `lib`/Prisma; feature-to-feature reuse hiện có giữa Fields, Matches, Teams và Tournaments.
+## Điểm cần chú ý khi đổi tab URL
+`src/app/(team)/teams/[id]/page.tsx` là server entry; `TeamDetailTabs` là client owner. Nên parse/chuẩn hóa tab ở page để server-render được trạng thái đúng, rồi tab trigger thực hiện navigation giữ history. Không nên chỉ đồng bộ URL bằng `window.history` rời khỏi Next Router vì scroll/cache/transition sẽ khó kiểm soát.
