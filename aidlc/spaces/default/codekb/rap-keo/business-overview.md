@@ -15,7 +15,7 @@ Ráp Kèo là ứng dụng web mobile-first giúp cộng đồng bóng đá ph�
 2. Hồ sơ đội, thành viên, ảnh đại diện/bìa, mạng xã hội và màu chủ đạo.
 3. Kèo với loại trận, loại sân, trình độ, nhiều khung giờ, địa điểm, nhu cầu tuyển người và trạng thái lifecycle.
 4. Yêu cầu ghép kèo, xác nhận/từ chối/hủy, đội hình trận và phân cân đối hai đội nội bộ.
-5. Ghi tỷ số, bàn thắng/kiến tạo/cản phá, đóng mở bình chọn MVP.
+5. Ghi tỷ số, bàn thắng/kiến tạo/cản phá, đóng/mở bình chọn MVP.
 6. Giải league vòng tròn một lượt, participant, lịch thi đấu, bảng điểm và leaderboard cầu thủ.
 7. Tìm sân theo tên chuẩn hóa; admin quản lý trạng thái `PENDING/VERIFIED/HIDDEN`.
 8. Thông báo trong app, SSE cho admin và Web Push cho PWA.
@@ -26,4 +26,4 @@ Ráp Kèo là ứng dụng web mobile-first giúp cộng đồng bóng đá ph�
 - **Sân**: dữ liệu thưa `PENDING` có thể được bổ sung rồi chuyển `VERIFIED`; `HIDDEN` bị loại khỏi tìm kiếm người dùng.
 
 ## Intent hiện tại
-Trang chi tiết đội có bốn tab: Tổng quan, BXH cầu thủ, Đội hình và Trận đấu. Hiện tab được giữ trong client state nội bộ với giá trị mặc định luôn là `overview`; URL chỉ còn `/teams/[id]`. Vì vậy browser history không đại diện tab và quay lại sẽ đưa người dùng về Tổng quan.
+BXH cầu thủ của đội phải coi một “trận” là một trận thuộc đội mà người chơi xuất hiện trong `MatchSquadMember` và trận đã `COMPLETED`; không suy ra số trận từ số dòng `PlayerStat`. `PlayerStat` chỉ là nguồn goal/assist/save vì `updateMatchResult` không tạo dòng cho người tham dự nhưng không có đóng góp thống kê. MVP vote vẫn là tính năng độc lập trong chi tiết trận, nhưng không được hiển thị hay cộng điểm trong BXH cầu thủ.

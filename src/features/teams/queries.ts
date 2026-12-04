@@ -161,7 +161,6 @@ export type TeamPlayerStandingRow = {
   goals: number;
   assists: number;
   saves: number;
-  mvpAwards: number;
   matches: number;
   points: number;
   pointsPerMatch: number;
@@ -208,58 +207,40 @@ export async function getTeamLeaderboard(
 }
 
 // Bảng xếp hạng cầu thủ all-time của đội. Công thức điểm:
-// - Trận nội bộ (INTERNAL):
-//   - Thắng: +3
-//   - Không thắng (thua/hòa): +1
-//   - MVP: +2
-// - Trận không nội bộ:
-//   - Goal: +2
-//   - Assist: +1
-//   - Save: +1
-//   - MVP: +3
-// Lưu ý: trận không nội bộ KHÔNG có điểm tham gia.
+// - Trận nội bộ (INTERNAL): thắng +3, không thắng (thua/hòa) +1.
+// - Trận không nội bộ: Goal +2, Assist +1, Save +1, không có điểm tham gia.
 export async function getTeamPlayerStandings(
   teamId: string,
 ): Promise<TeamPlayerStandingRow[]> {
-  const [members, externalStats, mvpWinSessions, internalParticipations] = await Promise.all([
+  const [members, externalStats, completedSquadMembers] = await Promise.all([
     listTeamMembers(teamId),
     db.playerStat.groupBy({
       by: ["userId"],
       where: {
         teamId,
         userId: { not: null },
-        match: { matchType: { not: "INTERNAL" } },
+        match: {
+          teamId,
+          status: "COMPLETED",
+          matchType: { not: "INTERNAL" },
+        },
       },
       _sum: { goals: true, assists: true, saves: true },
-      _count: { _all: true },
-    }),
-    db.matchMvpVoteSession.findMany({
-      where: {
-        closedAt: { not: null },
-        winnerUserId: { not: null },
-        match: { teamId },
-      },
-      select: {
-        winnerUserId: true,
-        match: { select: { matchType: true } },
-      },
     }),
     db.matchSquadMember.findMany({
       where: {
-        internalSide: { not: null },
         match: {
           teamId,
-          matchType: "INTERNAL",
           status: "COMPLETED",
-          homeScore: { not: null },
-          awayScore: { not: null },
         },
       },
       select: {
+        matchId: true,
         userId: true,
         internalSide: true,
         match: {
           select: {
+            matchType: true,
             homeScore: true,
             awayScore: true,
           },
@@ -271,10 +252,7 @@ export async function getTeamPlayerStandings(
   const memberNameById = new Map(
     members.map((member) => [member.userId, member.user.name ?? member.user.phone ?? "—"]),
   );
-  const statsByUserId = new Map<
-    string,
-    { goals: number; assists: number; saves: number; matches: number }
-  >(
+  const statsByUserId = new Map(
     externalStats
       .filter((stat) => stat.userId != null)
       .map((stat) => [
@@ -283,15 +261,34 @@ export async function getTeamPlayerStandings(
           goals: stat._sum.goals ?? 0,
           assists: stat._sum.assists ?? 0,
           saves: stat._sum.saves ?? 0,
-          matches: stat._count._all,
         },
       ]),
   );
-  const internalResultByUserId = new Map<string, { matches: number; points: number }>();
-  for (const participation of internalParticipations) {
+  const externalMatchKeysByUserId = new Map<string, Set<string>>();
+  const internalResultByUserId = new Map<string, { matchIds: Set<string>; points: number }>();
+
+  for (const participation of completedSquadMembers) {
+    if (participation.match.matchType !== "INTERNAL") {
+      const matchIds = externalMatchKeysByUserId.get(participation.userId) ?? new Set<string>();
+      matchIds.add(participation.matchId);
+      externalMatchKeysByUserId.set(participation.userId, matchIds);
+      continue;
+    }
+
     const { homeScore, awayScore } = participation.match;
-    if (homeScore == null || awayScore == null) continue;
-    const current = internalResultByUserId.get(participation.userId) ?? { matches: 0, points: 0 };
+    if (
+      homeScore == null
+      || awayScore == null
+      || (participation.internalSide !== "SIDE_A" && participation.internalSide !== "SIDE_B")
+    ) {
+      continue;
+    }
+
+    const current = internalResultByUserId.get(participation.userId) ?? {
+      matchIds: new Set<string>(),
+      points: 0,
+    };
+    if (current.matchIds.has(participation.matchId)) continue;
 
     let points = 1;
     if (homeScore > awayScore && participation.internalSide === "SIDE_A") {
@@ -300,22 +297,9 @@ export async function getTeamPlayerStandings(
       points = 3;
     }
 
-    internalResultByUserId.set(participation.userId, {
-      matches: current.matches + 1,
-      points: current.points + points,
-    });
-  }
-
-  const mvpAwardsByUserId = new Map<string, number>();
-  const mvpPointsByUserId = new Map<string, number>();
-  for (const session of mvpWinSessions) {
-    if (!session.winnerUserId) continue;
-    const awards = mvpAwardsByUserId.get(session.winnerUserId) ?? 0;
-    mvpAwardsByUserId.set(session.winnerUserId, awards + 1);
-
-    const currentPoints = mvpPointsByUserId.get(session.winnerUserId) ?? 0;
-    const nextPoints = currentPoints + (session.match.matchType === "INTERNAL" ? 2 : 3);
-    mvpPointsByUserId.set(session.winnerUserId, nextPoints);
+    current.matchIds.add(participation.matchId);
+    current.points += points;
+    internalResultByUserId.set(participation.userId, current);
   }
 
   const rows = members
@@ -325,14 +309,10 @@ export async function getTeamPlayerStandings(
       const goals = externalStat?.goals ?? 0;
       const assists = externalStat?.assists ?? 0;
       const saves = externalStat?.saves ?? 0;
-      const mvpAwards = mvpAwardsByUserId.get(member.userId) ?? 0;
-      const externalMatches = externalStat?.matches ?? 0;
-      const internalMatches = internalResult?.matches ?? 0;
+      const externalMatches = externalMatchKeysByUserId.get(member.userId)?.size ?? 0;
+      const internalMatches = internalResult?.matchIds.size ?? 0;
       const matches = externalMatches + internalMatches;
-      const externalPerformancePoints = goals * 2 + assists + saves;
-      const internalParticipationPoints = internalResult?.points ?? 0;
-      const mvpPoints = mvpPointsByUserId.get(member.userId) ?? 0;
-      const points = externalPerformancePoints + internalParticipationPoints + mvpPoints;
+      const points = goals * 2 + assists + saves + (internalResult?.points ?? 0);
       const pointsPerMatch = matches > 0 ? points / matches : 0;
 
       return {
@@ -344,7 +324,6 @@ export async function getTeamPlayerStandings(
         goals,
         assists,
         saves,
-        mvpAwards,
         matches,
         points,
         pointsPerMatch,
@@ -355,7 +334,6 @@ export async function getTeamPlayerStandings(
       || b.goals - a.goals
       || b.assists - a.assists
       || b.saves - a.saves
-      || b.mvpAwards - a.mvpAwards
       || a.name.localeCompare(b.name),
     )
     .map((row, index) => ({

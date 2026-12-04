@@ -78,7 +78,6 @@ export function TeamPlayerStandingsCard({
                       <th className="w-9 px-1 py-2 text-center font-semibold">Goal</th>
                       <th className="w-9 px-1 py-2 text-center font-semibold">Ast</th>
                       <th className="w-9 px-1 py-2 text-center font-semibold">Save</th>
-                      <th className="w-9 px-1 py-2 text-center font-semibold">MVP</th>
                       <th className="w-9 py-2 pl-1 pr-2 text-center font-semibold">Điểm</th>
                     </>
                   )}
@@ -146,7 +145,6 @@ export function TeamPlayerStandingsCard({
                           <td className={cn("w-9 px-1 py-2 text-center tabular-nums text-ink", isTopRank && "font-extrabold text-brand-bright")}>{row.goals}</td>
                           <td className={cn("w-9 px-1 py-2 text-center tabular-nums text-ink", isTopRank && "font-extrabold text-brand-bright")}>{row.assists}</td>
                           <td className={cn("w-9 px-1 py-2 text-center tabular-nums text-ink", isTopRank && "font-extrabold text-brand-bright")}>{row.saves}</td>
-                          <td className={cn("w-9 px-1 py-2 text-center tabular-nums text-ink", isTopRank && "font-extrabold text-brand-bright")}>{row.mvpAwards}</td>
                           <td className={cn("w-9 py-2 pl-1 pr-2 text-center font-extrabold tabular-nums text-ink", isTopRank && "text-brand-bright")}>
                             {row.points}
                           </td>
@@ -162,10 +160,10 @@ export function TeamPlayerStandingsCard({
           <div className="border-t border-line px-4 py-2 text-xs text-ink-subtle">
             <p className="font-semibold text-ink-muted">📌 Công thức tính điểm</p>
             <p className="mt-1">
-              🏟️ Nội bộ: 🥇 Thắng +3 · 😮‍💨 Không thắng +1 · 👑 MVP +2
+              🏟️ Nội bộ: 🥇 Thắng +3 · 😮‍💨 Không thắng +1
             </p>
             <p className="mt-1">
-              ⚔️ Đá kèo: ⚽ Bàn ×2 · 🎯 Kiến tạo ×1 · 🧤 Save ×1 · 👑 MVP ×3 (không có điểm tham gia)
+              ⚔️ Đá kèo: ⚽ Bàn ×2 · 🎯 Kiến tạo ×1 · 🧤 Save ×1 (không có điểm tham gia)
             </p>
           </div>
           </>

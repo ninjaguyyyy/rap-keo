@@ -1,42 +1,44 @@
 # Cấu trúc mã nguồn
 
 ## Tổ chức chính
-- `src/app/`: Next.js App Router, route groups `(auth)`, `(main)`, `(match)`, `(team)`, `(tournament)` và route handlers dưới `api/`.
-- `src/features/auth/`: schema, action, forms và luồng quên mật khẩu.
-- `src/features/fields/`: tìm kiếm sân, transaction gắn sân vào trận, admin CRUD, observability và test migration/performance.
+- `src/app/`: Next.js App Router, route groups và route handlers.
+- `src/features/auth/`: xác thực và quên mật khẩu.
+- `src/features/fields/`: tìm kiếm sân, transaction gắn sân, admin CRUD.
 - `src/features/matches/`: kèo, đội hình, kết quả, MVP vote, Facebook ingest, AI parser, labels/schema/query/action.
-- `src/features/teams/`: hồ sơ đội, member, detail tabs, player standings, match panel và server actions.
-- `src/features/tournaments/`: vòng đời giải, participant/player, fixture generation, standings và detail UI.
-- `src/features/notifications/`: query, read actions, presenter và notification UI/SSE.
-- `src/features/pwa/`: push schema và toggle subscription.
-- `src/components/ui/`: shadcn/Base UI primitives: button, card, input, dialog, tabs, select, popover, badge, textarea, label.
-- `src/components/layout/`: sticky header, menu và scroll behavior.
-- `src/lib/`: DB, auth/session, Supabase, email, Web Push, geo, slug và helpers.
-- `src/test/`: test setup và kiểm thử hygiene.
-- `prisma/`: schema và 36 migrations SQL.
-- `scripts/`: seed dữ liệu và các gate preflight/benchmark/explain/rollback cho field migration.
-- `docs/`: PRD, ERD và hợp đồng Facebook ingest.
-- `public/`: manifest, service worker, favicon, hình nền/logo và hình minh họa.
+- `src/features/teams/`: hồ sơ đội, member, detail tabs, player standings, match panel và Server Actions.
+- `src/features/tournaments/`: vòng đời giải, fixture, match result và standings.
+- `src/features/notifications/`: query, read actions, presenter và SSE.
+- `src/features/pwa/`: push subscription.
+- `src/components/ui/`: shared UI primitives.
+- `src/lib/`: DB, auth/session, integrations và helpers.
+- `prisma/`: schema và migrations.
 
-## Phân loại
-- **Controller/Handler**: `src/app/api/**/route.ts`, Server Actions trong `features/**/actions.ts`.
-- **Service/UseCase**: match/tournament/team actions, vote, AI parser, field transaction.
-- **Repository/Query**: `queries.ts`, `admin-queries.ts`, Prisma access trong actions.
-- **Model/Schema**: `prisma/schema.prisma`, Zod schemas, DTO types.
-- **UI Component**: route pages/layouts, feature components và `components/ui/`.
-- **Middleware**: `src/middleware.ts` và `src/auth.config.ts`.
-- **Utility**: labels, projection, normalization, geo, slug, venue and goal helpers.
-- **Test**: 36 file `*.test.ts(x)`.
-- **Migration**: 36 migration directories.
-- **Static/Asset**: `public/**`, `globals.css`, `DESIGN.md`.
+## Phân loại trong focused area
+- **Controller/Handler**: `teams/actions.ts`, `matches/actions.ts`, `public-match-flow-actions.ts`, `mvp-vote-actions.ts`.
+- **Service/UseCase**: tạo team match, cập nhật result, squad mutation, MVP session/vote.
+- **Repository/Query**: `teams/queries.ts`, `matches/queries.ts`, Prisma calls trong actions.
+- **Model/Schema**: `prisma/schema.prisma`, match/team Zod schemas.
+- **UI Component**: standings card, result dialog, squad/member/match cards và vote panel.
+- **Utility**: goal events, projections, labels, venue, internal squad balancing.
+- **Test**: test files cạnh feature cho forms, queries, match flows, projections, vote và goal parsing.
+
+## Cấu trúc ghi nhận thống kê
+- `create-team-match-field.ts` và `queries.ts:ensureMatchSquadSeeded` tạo `MatchSquadMember` theo team members.
+- `matches/actions.ts` giữ quyền thêm/xóa thành viên và cập nhật `internalSide`.
+- `matches/actions.ts:updateMatchResult` xác thực scorer/assist/save thuộc squad, aggregate stats theo user và trong transaction set Match `COMPLETED` + replace PlayerStat.
+- `teams/queries.ts:getTeamPlayerStandings` là consumer cuối, hiện trộn PlayerStat, MatchSquadMember nội bộ và MatchMvpVoteSession.
+- `team-player-standings-card.tsx` nhận `TeamPlayerStandingRow`, hiển thị bảng short/full và giải thích công thức.
 
 ## Pattern ứng dụng
-- Zod được dùng tại boundary form/route/action.
-- `ReturnType<typeof query>` tạo type kết quả tránh DTO trùng lặp.
-- Server Components prefetch dữ liệu; client components nhận props đã được project để tránh rò identity không cần thiết.
-- Actions trả `{ ok, error, fieldErrors }` cho React form state.
-- `requireUser`/`requireAdmin` kết hợp authorization dữ liệu theo owner/member.
-- Shared forms/dialogs được dùng chung cho create/edit khi có thể.
+- Zod được dùng tại boundary form/action.
+- `ReturnType<typeof query>` tạo type kết quả cho client.
+- Server Components prefetch; client nhận props project.
+- Actions trả state `ok/error/fieldErrors` cho form.
+- Prisma transaction dùng cho các phép viết phải đồng thời.
+- MVP subsystem tách khỏi result writing; MVP session được tạo/đóng bằng module riêng.
 
-## Điểm cần chú ý khi đổi tab URL
-`src/app/(team)/teams/[id]/page.tsx` là server entry; `TeamDetailTabs` là client owner. Nên parse/chuẩn hóa tab ở page để server-render được trạng thái đúng, rồi tab trigger thực hiện navigation giữ history. Không nên chỉ đồng bộ URL bằng `window.history` rời khỏi Next Router vì scroll/cache/transition sẽ khó kiểm soát.
+## Điểm cần chú ý cho fix standings
+- Không lấy `matches` từ `PlayerStat._count`; PlayerStat row chỉ được tạo cho người có hiệu suất.
+- Không dùng `MatchMvpVoteSession` trong aggregation standings sau fix.
+- Loại `mvpAwards` khỏi `TeamPlayerStandingRow`, table full mode, sort tie-break và copy công thức.
+- `internal-squad-balance.ts` đang dùng `row.points`; vì vậy thay công thức standings cũng là thay trọng số cân đội, đúng theo intent.

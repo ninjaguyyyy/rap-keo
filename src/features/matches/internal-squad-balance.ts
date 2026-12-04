@@ -5,7 +5,7 @@ import { getTeamPlayerStandings } from "@/features/teams/queries";
 
 export type InternalPlayingSide = "SIDE_A" | "SIDE_B";
 
-// Chia đội nội bộ cân bằng theo points hiện tại (goals*2 + assists + saves + MVP*3),
+// Chia đội nội bộ cân bằng theo points hiện tại của bảng xếp hạng cầu thủ,
 // có ngẫu nhiên để không luôn ra cùng 1 cặp khi điểm bằng nhau.
 export async function buildBalancedInternalTeamSides(
   teamId: string,

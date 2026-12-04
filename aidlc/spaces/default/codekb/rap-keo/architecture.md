@@ -32,6 +32,12 @@ Phương án hệ thống là monolith vì các feature chia sẻ một schema, 
 - Upload ảnh đi Supabase, DB chỉ lưu URL.
 - Notification trong app lưu DB; PWA subscription và push được xử lý qua route/API riêng.
 
+## Luồng dữ liệu BXH cầu thủ hiện tại
+- Team match được seed `MatchSquadMember` từ `TeamMember`; owner có thể thêm/xóa hoặc gán side nội bộ trước khi chốt kết quả.
+- `updateMatchResult` đưa trận sang `COMPLETED`, ghi tỷ số và thay thế `PlayerStat` bằng các dòng aggregate chỉ cho người có goal/assist/save.
+- `getTeamPlayerStandings` lấy thành viên hiện tại, aggregate hiệu suất từ `PlayerStat`, kết quả nội bộ và MVP session để tạo thứ hạng.
+- Defect: external matches hiện lấy `_count._all` của `PlayerStat` nên không đại diện số trận đá.
+
 ## Quyết định kiến trúc đáng chú ý
 - **App Router + Server Actions**: giảm lớp API CRUD nội bộ nhưng gắn action chặt với React forms.
 - **Feature folders**: auth, fields, matches, teams, tournaments, notifications và PWA giữ query/action/schema/component cùng miền.
@@ -39,39 +45,41 @@ Phương án hệ thống là monolith vì các feature chia sẻ một schema, 
 - **React `cache()`** cho team/tournament detail để layout và page chia sẻ một truy vấn.
 - **PostgreSQL + PostGIS** phù hợp quan hệ nghiệp vụ, transaction và địa lý sân.
 - **JWT session** giúp middleware Edge không phụ thuộc Prisma; authorization nghiệp vụ vẫn được kiểm tra lại server-side.
-
-## Liên hệ intent tab URL
-Hiện `/teams/[id]` chỉ cấp một navigation entry cho cả bốn tab. `TeamDetailTabs` dùng `defaultValue` nội bộ. Trong khi đó match detail đã thể hiện pattern URL-aware: đọc `?tab=...` ở server và component cập nhật pathname/search params. Đây là precedent phù hợp để tái sử dụng cho team detail, không cần đổi schema/API.
+- `MatchSquadMember` là snapshot đội hình theo trận; `PlayerStat` là event/stat aggregation, không phải attendance ledger.
 
 ## Interaction Diagrams
 
-### Xem chi tiết đội
+### Ghi kết quả và làm mới BXH
 ```mermaid
 sequenceDiagram
-  participant B as Browser
-  participant P as /teams/[id]
-  participant Q as Team queries
+  participant O as Team owner/member
+  participant D as UpdateMatchResultDialog
+  participant A as updateMatchResult
   participant DB as PostgreSQL
-  B->>P: GET /teams/{id}
-  P->>Q: getTeamById, matches, members, standings
-  Q->>DB: Prisma reads
-  DB-->>Q: team data
-  Q-->>P: serialized props
-  P-->>B: layout + TeamDetailTabs
-  B->>B: Tabs changes local state only
+  O->>D: Nhập score, scorers, assists, saves
+  D->>A: FormData
+  A->>DB: đọc Match + MatchSquadMember
+  A->>DB: Match=COMPLETED + replace PlayerStat
+  A-->>D: ok
+  D-->>O: revalidate match/team
 ```
 
-### Tab theo URL mục tiêu
+### Đọc BXH sau correction dự kiến
 ```mermaid
 flowchart LR
-  A[Click tab] --> B[URL đổi /teams/id?tab=...]
-  B --> C[Next navigation + history]
-  C --> D[Server đọc tab hợp lệ]
-  D --> E[Tabs giữ đúng panel]
-  E --> F[Back/Forward khôi phục panel]
+  M[Team members hiện tại] --> J[Join theo userId]
+  P[PlayerStat by match/user] --> E[Goals assists saves]
+  S[MatchSquadMember + Match COMPLETED] --> N[Distinct played matches]
+  R[Internal score] --> T[Participation points]
+  E --> X[Aggregate rows]
+  N --> X
+  T --> X
+  X --> U[Sort/rank; không MVP]
 ```
 
+Text fallback: PlayerStat cung cấp hiệu suất; MatchSquadMember + Match hoàn thành cung cấp số trận; MVP vote không tham gia pipeline BXH.
+
 ## Cơ hội cải tiến
-- Chuẩn hóa tất cả tab detail theo query parameter hoặc nested route và cùng một helper validation.
-- Tách module action lớn theo use case nếu tiếp tục tăng độ phức tạp.
-- Bổ sung kiểm soát URL/deep link regression ở test team detail.
+- Dùng một nguồn attendance duy nhất từ `MatchSquadMember` cho mọi match type và giữ validation side nội bộ rõ ràng.
+- Tách pure aggregation/sorting helper để regression test không cần Prisma mock quá rộng.
+- Bỏ các nhánh MVP trong standings và UI, nhưng giữ subsystem vote trong match detail.
