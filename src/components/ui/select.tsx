@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
@@ -37,7 +38,10 @@ function Select<Value>(props: SelectPrimitive.Root.Props<Value>) {
   const setOpen = React.useCallback(
     (nextOpen: boolean, details: SelectPrimitive.Root.OpenChangeEventDetails) => {
       if (!nextOpen && details.reason === "item-press" && !savingRef.current) return
-      if (nextOpen || !savingRef.current) setDraftValue(committedValue)
+      if (nextOpen || !savingRef.current) {
+        setDraftValue(committedValue)
+        changeDetailsRef.current = null
+      }
       if (open === undefined) setUncontrolledOpen(nextOpen)
       onOpenChange?.(nextOpen, details)
     },
@@ -109,14 +113,14 @@ function SelectSaveButton() {
   const actions = React.useContext(SelectActionContext)
 
   return (
-    <button
+    <Button
       type="button"
       data-testid="select-save-button"
-      className="h-14 w-full rounded-full bg-brand text-base font-bold text-white hover:bg-brand-hover"
+      className="h-14 min-w-0 flex-1 rounded-full text-base font-bold"
       onClick={actions?.save}
     >
       Lưu
-    </button>
+    </Button>
   )
 }
 
@@ -211,13 +215,13 @@ function SelectContent({
         alignItemWithTrigger={alignItemWithTrigger}
         style={viewportStyle}
         data-testid="select-positioner"
-        className="isolate fixed! inset-x-0! z-[101]! m-0! min-h-0! max-h-none! transform-none! top-[var(--select-viewport-top,0px)]! h-[var(--select-viewport-height,100dvh)]!"
+        className="pointer-events-none isolate fixed! inset-x-0! z-[101]! m-0! min-h-0! max-h-none! transform-none! top-[var(--select-viewport-top,0px)]! h-[var(--select-viewport-height,100dvh)]!"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={false}
           aria-labelledby={titleId}
-          className={cn("absolute! inset-x-0! top-11! bottom-0! isolate z-[102]! flex h-auto! w-full! max-h-none! origin-bottom flex-col overflow-hidden rounded-t-[20px] rounded-b-none bg-white text-foreground shadow-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4", className )}
+          className={cn("pointer-events-auto absolute! inset-x-0! top-11! bottom-0! isolate z-[102]! flex h-auto! w-full! max-h-none! origin-bottom flex-col overflow-hidden rounded-t-[20px] rounded-b-none bg-white text-foreground shadow-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4", className )}
           {...props}
         >
           <div
@@ -232,7 +236,15 @@ function SelectContent({
             {children}
           </SelectPrimitive.List>
           <SelectScrollDownButton />
-          <div className="sticky bottom-0 z-10 shrink-0 bg-white px-6 pt-4 pb-[calc(max(24px,env(safe-area-inset-bottom))+24px)] shadow-[0_-8px_24px_rgba(255,255,255,0.95)]">
+          <div className="sticky bottom-0 z-10 flex shrink-0 gap-3 bg-white px-6 pt-4 pb-[calc(max(24px,env(safe-area-inset-bottom))+24px)] shadow-[0_-8px_24px_rgba(255,255,255,0.95)]">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-14 min-w-0 flex-1 rounded-full text-base font-bold"
+              onClick={actions?.close}
+            >
+              Hủy
+            </Button>
             <SelectSaveButton />
           </div>
         </SelectPrimitive.Popup>

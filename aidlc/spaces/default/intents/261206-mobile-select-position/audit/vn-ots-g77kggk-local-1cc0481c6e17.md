@@ -1446,3 +1446,184 @@
 **Message Id**: b15da183
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-06T16:29:31Z
+**Event**: HUMAN_TURN
+**Session**: aa57a2a3-487b-4450-93a9-668ef0fdc5c1
+**Origin**: person
+**Source**: typed
+**Message Id**: 87e867e8
+
+---
+
+## Question Asked
+**Timestamp**: 2026-12-06T16:29:44Z
+**Event**: QUESTION_ASKED
+**Question Id**: 69cc9d86
+**Question Type**: new-work-routing
+**Question Chat**: aa57a2a3-487b-4450-93a9-668ef0fdc5c1
+**Question Shows**: sha256:3abad7f5010ea2c558b9f032f2c6a40b1374e888fb696576c371346086ce19ba
+**Stage**: build-and-test
+**Options**: ["Part of the active work","Separate new piece of work","Reshape the active work"]
+**State Digest**: 34e5b2f43c72fec42a455ad216b329bce9f0aa9d79d4b6b261a019fd1dd02b0b
+**Question Text SHA-256**: 855813a65aa263201e269a23c90a4caa31a1c4045891501e1e5d7f6789f34edf
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-06T16:30:09Z
+**Event**: HUMAN_TURN
+**Session**: aa57a2a3-487b-4450-93a9-668ef0fdc5c1
+**Origin**: person
+**Source**: typed
+**Open Question**: new-work-routing
+**Message Id**: c042b76f
+**Open Questions**: 69cc9d86
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-06T16:30:51Z
+**Event**: HUMAN_TURN
+**Session**: aa57a2a3-487b-4450-93a9-668ef0fdc5c1
+**Origin**: person
+**Source**: typed
+**Message Id**: 5f85274a
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-06T16:31:24Z
+**Event**: SENSOR_FIRED
+**Fire id**: 0fea9150
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.tsx
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-06T16:31:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 0fea9150
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.tsx
+**Duration ms**: 5994
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-06T16:31:43Z
+**Event**: SENSOR_FIRED
+**Fire id**: 7e71c948
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-06T16:31:45Z
+**Event**: SENSOR_PASSED
+**Fire id**: 7e71c948
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+**Duration ms**: 1893
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-06T16:32:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: ae28405a
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-06T16:32:23Z
+**Event**: SENSOR_PASSED
+**Fire id**: ae28405a
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+**Duration ms**: 2010
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-06T16:32:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 5d8876ce
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-06T16:32:32Z
+**Event**: SENSOR_PASSED
+**Fire id**: 5d8876ce
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+**Duration ms**: 1916
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-06T16:32:38Z
+**Event**: SENSOR_FIRED
+**Fire id**: 8d0e5b8a
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-06T16:32:40Z
+**Event**: SENSOR_PASSED
+**Fire id**: 8d0e5b8a
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+**Duration ms**: 1875
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-06T16:32:47Z
+**Event**: SENSOR_FIRED
+**Fire id**: 07215918
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-06T16:32:49Z
+**Event**: SENSOR_PASSED
+**Fire id**: 07215918
+**Sensor ID**: type-check
+**Stage slug**: build-and-test
+**Output path**: src/components/ui/select.test.tsx
+**Duration ms**: 1869
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-06T16:34:36Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261206-mobile-select-position/construction/code-generation/code-summary.md
+**Context**: construction > code-generation > code-summary.md
+
+---

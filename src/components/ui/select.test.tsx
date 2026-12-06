@@ -261,6 +261,106 @@ describe("Select", () => {
     expect(container).toContainElement(trigger);
   });
 
+  it.each(["backdrop", "cancel"] as const)(
+    "discards a draft after closing with %s and preserves the form value",
+    async (dismissal) => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <form aria-label="Chọn sân">
+          <Select
+            name="fieldType"
+            defaultValue="FIVE_A_SIDE"
+            items={matchTypeItems}
+            onValueChange={onValueChange}
+          >
+            <SelectTrigger aria-label="Loại sân">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {matchTypeItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </form>,
+      );
+
+      const trigger = screen.getByRole("combobox", { name: "Loại sân" });
+      trigger.focus();
+      await user.keyboard("{ArrowDown}");
+      await user.click(screen.getByRole("option", { name: "7 người" }));
+      const backdrop = screen.getByTestId("select-backdrop");
+      if (dismissal === "cancel") {
+        await user.click(screen.getByRole("button", { name: "Hủy" }));
+      } else {
+        await user.click(backdrop);
+      }
+
+      await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
+      await waitFor(() => expect(backdrop).toHaveAttribute("hidden"));
+      expect(trigger).toHaveTextContent("5 người");
+      expect(new FormData(screen.getByRole<HTMLFormElement>("form", { name: "Chọn sân" })).get("fieldType")).toBe("FIVE_A_SIDE");
+      expect(onValueChange).not.toHaveBeenCalled();
+
+      trigger.focus();
+      await user.keyboard("{ArrowDown}");
+      expect(screen.getByRole("option", { name: "5 người" })).toHaveAttribute("data-selected");
+      await user.click(screen.getByRole("button", { name: "Lưu" }));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(trigger).toHaveTextContent("5 người");
+      await waitFor(() => expect(backdrop).toHaveAttribute("hidden"));
+    },
+  );
+
+  it("notifies controlled open state when Cancel is clicked", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const onOpenChange = vi.fn();
+
+    function ControlledSelect() {
+      const [open, setOpen] = useState(false);
+      return (
+        <Select
+          open={open}
+          onOpenChange={(nextOpen, details) => {
+            onOpenChange(nextOpen, details);
+            setOpen(nextOpen);
+          }}
+          value="FIVE_A_SIDE"
+          onValueChange={onValueChange}
+          items={matchTypeItems}
+        >
+          <SelectTrigger aria-label="Loại sân">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {matchTypeItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    }
+
+    render(<ControlledSelect />);
+    const trigger = screen.getByRole("combobox", { name: "Loại sân" });
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    await user.click(screen.getByRole("option", { name: "7 người" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
+
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger).toHaveTextContent("5 người");
+  });
+
   it("keeps a disabled Select disabled and prevents value changes", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
@@ -347,11 +447,12 @@ describe("Select", () => {
       const popup = positioner.querySelector('[data-slot="select-content"]');
 
       expect(positioner).toHaveClass(
+        "pointer-events-none",
         "m-0!",
         "transform-none!",
         "h-[var(--select-viewport-height,100dvh)]!",
       );
-      expect(popup).toHaveClass("top-11!", "bottom-0!", "h-auto!");
+      expect(popup).toHaveClass("pointer-events-auto", "top-11!", "bottom-0!", "h-auto!");
     },
   );
 
