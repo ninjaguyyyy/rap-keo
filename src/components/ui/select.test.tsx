@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -62,6 +62,7 @@ describe("Select", () => {
     );
 
     await user.click(screen.getByRole("combobox", { name: "Loại sân" }));
+    await waitFor(() => expect(screen.getByRole("listbox")).toBeInTheDocument());
     await user.click(screen.getByRole("option", { name: "5 người" }));
 
     expect(onValueChange).not.toHaveBeenCalled();
@@ -320,5 +321,256 @@ describe("Select", () => {
     expect(screen.getByTestId("team-select")).toHaveTextContent("FC Sấm Sét");
     expect(screen.getByTestId("match-select")).toHaveTextContent("Sân 7");
     expect(screen.getByTestId("player-select")).toHaveTextContent("9. Minh Anh");
+  });
+
+  it.each([false, true])(
+    "keeps viewport sheet sizing overrides with item alignment %s",
+    async (alignItemWithTrigger) => {
+      const user = userEvent.setup();
+      render(
+        <Select value={null} items={matchTypeItems}>
+          <SelectTrigger aria-label="Loại sân">
+            <SelectValue placeholder="Chọn loại sân" />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={alignItemWithTrigger}>
+            {matchTypeItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>,
+      );
+
+      await user.click(screen.getByRole("combobox", { name: "Loại sân" }));
+      const positioner = screen.getByTestId("select-positioner");
+      const popup = positioner.querySelector('[data-slot="select-content"]');
+
+      expect(positioner).toHaveClass(
+        "m-0!",
+        "transform-none!",
+        "h-[var(--select-viewport-height,100dvh)]!",
+      );
+      expect(popup).toHaveClass("top-11!", "bottom-0!", "h-auto!");
+    },
+  );
+
+  it("updates viewport bounds on resize and scroll", async () => {
+    const originalVisualViewport = Object.getOwnPropertyDescriptor(window, "visualViewport");
+    const viewport = Object.assign(new EventTarget(), { height: 667, offsetTop: 0 });
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+    const user = userEvent.setup();
+
+    try {
+      const { unmount } = render(
+        <Select value={null} items={matchTypeItems}>
+          <SelectTrigger aria-label="Loại sân">
+            <SelectValue placeholder="Chọn loại sân" />
+          </SelectTrigger>
+          <SelectContent>
+            {matchTypeItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>,
+      );
+      await user.click(screen.getByRole("combobox", { name: "Loại sân" }));
+      const positioner = screen.getByTestId("select-positioner");
+
+      act(() => {
+        viewport.height = 480;
+        viewport.dispatchEvent(new Event("resize"));
+      });
+      expect(positioner.style.getPropertyValue("--select-viewport-height")).toBe("480px");
+      act(() => {
+        viewport.offsetTop = 44;
+        viewport.dispatchEvent(new Event("scroll"));
+      });
+      expect(positioner.style.getPropertyValue("--select-viewport-top")).toBe("44px");
+      unmount();
+    } finally {
+      if (originalVisualViewport) {
+        Object.defineProperty(window, "visualViewport", originalVisualViewport);
+      } else {
+        Reflect.deleteProperty(window, "visualViewport");
+      }
+    }
+  });
+
+  it("tracks visual viewport resize and scroll, and removes listeners on unmount", async () => {
+    const originalVisualViewport = Object.getOwnPropertyDescriptor(
+      window,
+      "visualViewport",
+    );
+    const listeners = new Map<string, EventListener>();
+    const visualViewport = {
+      height: 667,
+      offsetTop: 0,
+      addEventListener: vi.fn((type: string, listener: EventListener) => {
+        listeners.set(type, listener);
+      }),
+      removeEventListener: vi.fn((type: string, listener: EventListener) => {
+        if (listeners.get(type) === listener) listeners.delete(type);
+      }),
+    };
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: visualViewport,
+    });
+
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <Select value={null} items={matchTypeItems}>
+        <SelectTrigger aria-label="Loại sân">
+          <SelectValue placeholder="Chọn loại sân" />
+        </SelectTrigger>
+        <SelectContent>
+          {matchTypeItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Loại sân" }));
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId("select-positioner") as HTMLElement).style.getPropertyValue(
+          "--select-viewport-height",
+        ),
+      ).toBe("667px"),
+    );
+    expect(
+      (screen.getByTestId("select-positioner") as HTMLElement).style.getPropertyValue(
+        "--select-viewport-top",
+      ),
+    ).toBe("0px");
+
+    expect(visualViewport.addEventListener).toHaveBeenCalledWith(
+      "resize",
+      expect.any(Function),
+    );
+    expect(visualViewport.addEventListener).toHaveBeenCalledWith(
+      "scroll",
+      expect.any(Function),
+    );
+
+    unmount();
+    expect(visualViewport.removeEventListener).toHaveBeenCalledWith(
+      "resize",
+      expect.any(Function),
+    );
+    expect(visualViewport.removeEventListener).toHaveBeenCalledWith(
+      "scroll",
+      expect.any(Function),
+    );
+
+    if (originalVisualViewport) {
+      Object.defineProperty(window, "visualViewport", originalVisualViewport);
+    } else {
+      Reflect.deleteProperty(window, "visualViewport");
+    }
+  });
+
+  it("uses dvh and viewport fallbacks when visualViewport is unavailable", async () => {
+    const originalVisualViewport = Object.getOwnPropertyDescriptor(
+      window,
+      "visualViewport",
+    );
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: undefined,
+    });
+    const user = userEvent.setup();
+
+    render(
+      <Select value={null} items={matchTypeItems}>
+        <SelectTrigger aria-label="Loại sân">
+          <SelectValue placeholder="Chọn loại sân" />
+        </SelectTrigger>
+        <SelectContent>
+          {matchTypeItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Loại sân" }));
+    expect(screen.getByTestId("select-positioner").getAttribute("style")).not.toContain(
+      "--select-viewport",
+    );
+    expect(screen.getByTestId("select-title")).toBeInTheDocument();
+    expect(screen.getByTestId("select-save-button")).toBeInTheDocument();
+
+    if (originalVisualViewport) {
+      Object.defineProperty(window, "visualViewport", originalVisualViewport);
+    } else {
+      Reflect.deleteProperty(window, "visualViewport");
+    }
+  });
+
+  it("keeps long lists scrollable with the title and Save button accessible", async () => {
+    const user = userEvent.setup();
+    const manyItems = Array.from({ length: 30 }, (_, index) => ({
+      value: `PLAYER_${index + 1}`,
+      label: `Cầu thủ ${index + 1}`,
+    }));
+
+    render(
+      <Select value={null} items={manyItems}>
+        <SelectTrigger aria-label="Chọn cầu thủ">
+          <SelectValue placeholder="Chọn cầu thủ" />
+        </SelectTrigger>
+        <SelectContent>
+          {manyItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Chọn cầu thủ" }));
+    await waitFor(() => expect(screen.getByRole("listbox")).toBeInTheDocument());
+    expect(screen.getByRole("listbox")).toHaveClass("overflow-y-auto");
+    expect(screen.getByRole("option", { name: "Cầu thủ 30" })).toBeInTheDocument();
+    expect(screen.getByTestId("select-title")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lưu" })).toBeVisible();
+  });
+
+  it("preserves form values and labels for a month-style consumer", () => {
+    const monthItems = [
+      { value: "2026-10", label: "Tháng 10/2026" },
+      { value: "2026-11", label: "Tháng 11/2026" },
+    ];
+
+    render(
+      <form>
+        <Select name="month" value="2026-11" items={monthItems}>
+          <SelectTrigger aria-label="Chọn tháng">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {monthItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </form>,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Chọn tháng" })).toHaveTextContent(
+      "Tháng 11/2026",
+    );
   });
 });

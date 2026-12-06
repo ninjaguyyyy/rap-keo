@@ -70,5 +70,13 @@
     "scope": "bugfix",
     "status": "in-flight",
     "request": "78d62054"
+  },
+  {
+    "uuid": "01a24c07-f650-71c9-b7a9-6447c6a8ca8f",
+    "slug": "mobile-select-position",
+    "dirName": "261206-mobile-select-position",
+    "scope": "bugfix",
+    "status": "in-flight",
+    "request": "47a96a50"
   }
 ]

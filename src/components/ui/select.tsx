@@ -111,6 +111,7 @@ function SelectSaveButton() {
   return (
     <button
       type="button"
+      data-testid="select-save-button"
       className="h-14 w-full rounded-full bg-brand text-base font-bold text-white hover:bg-brand-hover"
       onClick={actions?.save}
     >
@@ -157,7 +158,7 @@ function SelectContent({
   sideOffset = 4,
   align = "center",
   alignOffset = 0,
-  alignItemWithTrigger = true,
+  alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
@@ -165,6 +166,33 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   const actions = React.useContext(SelectActionContext)
+  const titleId = React.useId()
+  const [viewportStyle, setViewportStyle] = React.useState<React.CSSProperties>({})
+
+  React.useEffect(() => {
+    const visualViewport = window.visualViewport
+    if (!visualViewport) return
+
+    const updateViewportBounds = () => {
+      if (visualViewport.height <= 0) return
+
+      setViewportStyle({
+        "--select-viewport-top": `${visualViewport.offsetTop}px`,
+        "--select-viewport-height": `${visualViewport.height}px`,
+      } as React.CSSProperties)
+    }
+
+    updateViewportBounds()
+    visualViewport.addEventListener("resize", updateViewportBounds)
+    visualViewport.addEventListener("scroll", updateViewportBounds)
+    window.addEventListener("orientationchange", updateViewportBounds)
+
+    return () => {
+      visualViewport.removeEventListener("resize", updateViewportBounds)
+      visualViewport.removeEventListener("scroll", updateViewportBounds)
+      window.removeEventListener("orientationchange", updateViewportBounds)
+    }
+  }, [])
 
   return (
     <SelectPrimitive.Portal>
@@ -174,21 +202,29 @@ function SelectContent({
         style={{ backgroundColor: "rgba(55, 0, 60, 0.85)" }}
         onClick={actions?.close}
       />
+      {/* Base UI can set inline margins, transforms, and popup height when positioning. */}
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate fixed! inset-x-0! top-11! bottom-0! z-[101]!"
+        style={viewportStyle}
+        data-testid="select-positioner"
+        className="isolate fixed! inset-x-0! z-[101]! m-0! min-h-0! max-h-none! transform-none! top-[var(--select-viewport-top,0px)]! h-[var(--select-viewport-height,100dvh)]!"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={false}
-          className={cn("fixed! inset-x-0! top-11! bottom-0! isolate z-[102]! flex w-full! max-h-none! origin-bottom flex-col overflow-hidden rounded-t-[20px] rounded-b-none bg-white text-foreground shadow-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4", className )}
+          aria-labelledby={titleId}
+          className={cn("absolute! inset-x-0! top-11! bottom-0! isolate z-[102]! flex h-auto! w-full! max-h-none! origin-bottom flex-col overflow-hidden rounded-t-[20px] rounded-b-none bg-white text-foreground shadow-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4", className )}
           {...props}
         >
-          <div className="flex h-20 shrink-0 items-end px-6 pb-5 text-[32px] font-extrabold text-brand">
+          <div
+            id={titleId}
+            data-testid="select-title"
+            className="flex h-20 shrink-0 items-end px-6 pb-5 text-[32px] font-extrabold text-brand"
+          >
             Chọn một tùy chọn
           </div>
           <SelectScrollUpButton />

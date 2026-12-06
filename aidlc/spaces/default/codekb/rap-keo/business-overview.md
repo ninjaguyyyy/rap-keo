@@ -25,5 +25,11 @@ Ráp Kèo là ứng dụng web mobile-first giúp cộng đồng bóng đá ph�
 - **Giải**: `DRAFT` → `PENDING` → `APPROVED` → `COMPLETED`; có nhánh `REJECTED`/`CANCELLED`.
 - **Sân**: dữ liệu thưa `PENDING` có thể được bổ sung rồi chuyển `VERIFIED`; `HIDDEN` bị loại khỏi tìm kiếm người dùng.
 
-## Intent hiện tại
-BXH cầu thủ của đội phải coi một “trận” là một trận thuộc đội mà người chơi xuất hiện trong `MatchSquadMember` và trận đã `COMPLETED`; không suy ra số trận từ số dòng `PlayerStat`. `PlayerStat` chỉ là nguồn goal/assist/save vì `updateMatchResult` không tạo dòng cho người tham dự nhưng không có đóng góp thống kê. MVP vote vẫn là tính năng độc lập trong chi tiết trận, nhưng không được hiển thị hay cộng điểm trong BXH cầu thủ.
+## Intent BXH cầu thủ trước đó
+BXH cầu thủ của đội phải coi một “trận” là một trận thuộc đội mà người chơi xuất hiện trong `MatchSquadMember` và trận đã `COMPLETED`; không suy ra số trận từ số dòng `PlayerStat`. `PlayerStat` chỉ là nguồn goal/assist/save.
+
+## Intent hiện tại: vị trí option trên mobile
+- Intent báo lỗi sheet option mobile có thể bị cắt/đặt sai vị trí ở mép trên hoặc dưới.
+- Phạm vi hiện tại chỉ phục vụ reverse engineering; không có bằng chứng source cho thấy repo đã tái hiện bug trên Safari.
+- Primitive Select dùng chung có nhiều consumer cross-feature, vì vậy impact có thể vượt một màn hình duy nhất.
+- Không phát hiện yêu cầu schema/database trong PRD/ERD cho intent này.
